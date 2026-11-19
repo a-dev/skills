@@ -7,6 +7,13 @@ export const VITE_CONFIG_NAMES = [
   "vite.config.cts",
 ];
 
+export const NUXT_CONFIG_NAMES = [
+  "nuxt.config.ts",
+  "nuxt.config.mts",
+  "nuxt.config.js",
+  "nuxt.config.mjs",
+];
+
 export const ASTRO_CONFIG_NAMES = [
   "astro.config.mjs",
   "astro.config.js",
@@ -24,6 +31,10 @@ export const ASTRO_CONFIG_NAMES = [
 // styleTypesModule names the package whose CSSProperties type the cssVars
 // helper returns. Vue SFC `<style module>` blocks get no generated declarations
 // and bypass the module audits, so forbidStyleModuleBlocks rejects them.
+// Nuxt emits the `css` config array before any component CSS, so
+// globalStylesheetKey requires the global stylesheet there and nowhere else;
+// srcDir is where `~/` and `@/` resolve. The declaration shim imports the Nuxt
+// config outside Nuxt, so defineConfigName must be an explicit import.
 export const BUILD_ADAPTERS = {
   "vite-react": {
     label: "Vite",
@@ -48,6 +59,18 @@ export const BUILD_ADAPTERS = {
     viteKey: "vite",
     inlineLayerOrder: true,
     styleTypesModule: "react",
+  },
+  nuxt: {
+    label: "Nuxt",
+    configId: "nuxt.config",
+    configNames: NUXT_CONFIG_NAMES,
+    defineConfigModule: "nuxt/config",
+    defineConfigName: "defineNuxtConfig",
+    viteKey: "vite",
+    styleTypesModule: "vue",
+    forbidStyleModuleBlocks: true,
+    globalStylesheetKey: "css",
+    srcDir: "app",
   },
 };
 

@@ -6,7 +6,7 @@ Read this reference when you create or update `.agents/css-modules.json`.
 
 The authored profile records the decisions that agents cannot safely infer on every task. The executable configuration is the authority for runtime behavior. Legacy and compact inputs both go through `scripts/contract.mjs` and produce one in-memory contract. The script generates the resolved output, and that output is read-only.
 
-`format: "css-modules-compact"` and `version: 1` identify compact input. The pinned preset (`vite-react@1`, `astro@1`, or `vite-vue@1`) gives the methodology and adapter metadata, the helpers, the baseline layers, and the path derivations. On purpose, the compact example permits an empty `sharedApi.modules` list. For the complete mapping, see `resolved-contract.md`.
+`format: "css-modules-compact"` and `version: 1` identify compact input. The pinned preset (`vite-react@1`, `astro@1`, `vite-vue@1`, or `nuxt@1`) gives the methodology and adapter metadata, the helpers, the baseline layers, and the path derivations. On purpose, the compact example permits an empty `sharedApi.modules` list. For the complete mapping, see `resolved-contract.md`.
 
 When the profile and the executable configuration disagree, report drift. Do not rewrite either side during the audit.
 

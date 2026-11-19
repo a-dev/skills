@@ -19,8 +19,9 @@
     "css:oxlint": "node skills/frontend/css-modules-setup/scripts/check-oxlint.mjs --root skills/frontend/css-modules-setup/fixtures/vite-react",
     "css:astro:install": "npm ci --prefix skills/frontend/css-modules-setup/fixtures/astro --no-audit --no-fund",
     "css:vue:install": "npm ci --prefix skills/frontend/css-modules-setup/fixtures/vite-vue --no-audit --no-fund",
+    "css:nuxt:install": "npm ci --prefix skills/frontend/css-modules-setup/fixtures/nuxt --no-audit --no-fund",
     "css:browser": "playwright test --config skills/frontend/css-modules-setup/playwright.config.mjs",
-    "css:verify": "npm run css:check && npm run css:oxlint && npm run css:audit-fixture && npm run css:eval:fixtures && npm run css:evaluate && npm run css:eval:grader && npm run css:eval:run && npm run css:fixture && npm run css:astro:install && npm run css:vue:install && npm run css:browser",
+    "css:verify": "npm run css:check && npm run css:oxlint && npm run css:audit-fixture && npm run css:eval:fixtures && npm run css:evaluate && npm run css:eval:grader && npm run css:eval:run && npm run css:fixture && npm run css:astro:install && npm run css:vue:install && npm run css:nuxt:install && npm run css:browser",
     "prepack": "npm run css:check"
   },
   "devDependencies": {

@@ -267,7 +267,7 @@ function importedNamedBindings(tokens, moduleName, importedName) {
   return bindings;
 }
 
-function findExportedConfig(tokens, defineConfigModule) {
+function findExportedConfig(tokens, defineConfigModule, defineConfigName = "defineConfig") {
   const exportIndex = tokens.findIndex(
     ({ value }, index) => value === "export" && tokens[index + 1]?.value === "default",
   );
@@ -287,21 +287,23 @@ function findExportedConfig(tokens, defineConfigModule) {
           };
   }
 
-  const defineConfigBindings = importedNamedBindings(tokens, defineConfigModule, "defineConfig");
+  const defineConfigBindings = importedNamedBindings(tokens, defineConfigModule, defineConfigName);
   if (
     tokens[start]?.type === "identifier" &&
     defineConfigBindings.has(tokens[start].value) &&
     isPunctuation(tokens[start + 1], "(")
   ) {
     const close = matchingToken(tokens, start + 1, "(", ")");
-    if (close < 0) return { status: "not-verifiable", reason: "defineConfig call is incomplete" };
+    if (close < 0) {
+      return { status: "not-verifiable", reason: `${defineConfigName} call is incomplete` };
+    }
     const objectStart = start + 2;
     const object = objectProperties(tokens, objectStart, close);
     return close + 1 === end && object
       ? { status: "supported", start: objectStart, end: close }
       : {
           status: "not-verifiable",
-          reason: "defineConfig receives a dynamic config or has trailing expressions",
+          reason: `${defineConfigName} receives a dynamic config or has trailing expressions`,
         };
   }
 
@@ -319,6 +321,12 @@ function findExportedConfig(tokens, defineConfigModule) {
   } else if (tokens[start]?.type === "identifier" && tokens[start + 1]?.value === "=>") {
     parameterNames = [tokens[start].value];
     arrow = start + 1;
+  }
+  if (tokens[start]?.value === defineConfigName && defineConfigName !== "defineConfig") {
+    return {
+      status: "not-verifiable",
+      reason: `${defineConfigName} is not imported from ${defineConfigModule}`,
+    };
   }
   if (arrow >= 0) {
     const bodyStart = arrow + 1;
@@ -363,10 +371,10 @@ function notVerifiable(reason, verifyCommand) {
 export function analyzeViteConfig(
   source,
   verifyCommand = "npm run css:verify",
-  { defineConfigModule = "vite", viteKey } = {},
+  { defineConfigModule = "vite", defineConfigName, viteKey } = {},
 ) {
   const tokens = tokenizeJavaScript(source);
-  const exported = findExportedConfig(tokens, defineConfigModule);
+  const exported = findExportedConfig(tokens, defineConfigModule, defineConfigName);
   if (exported.status !== "supported") {
     return notVerifiable(exported.reason, verifyCommand);
   }
@@ -520,4 +528,35 @@ export function analyzeViteConfig(
     sourceTypes,
     classes,
   };
+}
+
+// True when the exported config calls defineConfigName without importing it,
+// as Nuxt's auto-imported global defineNuxtConfig does.
+export function usesUnimportedDefineConfig(source, { defineConfigModule, defineConfigName }) {
+  const tokens = tokenizeJavaScript(source);
+  return (
+    findExportedConfig(tokens, defineConfigModule, defineConfigName).reason ===
+    `${defineConfigName} is not imported from ${defineConfigModule}`
+  );
+}
+
+// Reads a top-level array of string literals, such as Nuxt's `css` entries.
+// Returns { status: "supported", values }, { status: "missing" }, or
+// { status: "not-verifiable", reason }.
+export function readConfigStringArray(source, { defineConfigModule, defineConfigName, key }) {
+  const tokens = tokenizeJavaScript(source);
+  const exported = findExportedConfig(tokens, defineConfigModule, defineConfigName);
+  if (exported.status !== "supported") return exported;
+  const config = objectProperties(tokens, exported.start, exported.end);
+  if (!config || config.unsupported || config.hasSpread) {
+    return { status: "not-verifiable", reason: "exported config contains a spread" };
+  }
+  const property = propertyValue(config, key);
+  if (!property) return { status: "missing" };
+  const elements = arrayElements(tokens, property.start, property.end);
+  const values = elements?.map(({ start, end }) => literalValue(tokens, start, end));
+  if (!values || values.some((value) => typeof value !== "string")) {
+    return { status: "not-verifiable", reason: `exported ${key} entries are not string literals` };
+  }
+  return { status: "supported", values };
 }

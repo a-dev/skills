@@ -14,7 +14,7 @@ import {
 } from "./lib.mjs";
 import { validateInput } from "./contract.mjs";
 import { analyzeCiOrder } from "./ci-analysis.mjs";
-import { analyzeViteConfig } from "./vite-analysis.mjs";
+import { analyzeViteConfig, usesUnimportedDefineConfig } from "./vite-analysis.mjs";
 import { BUILD_ADAPTERS } from "./adapters.mjs";
 import { buildCheckCommandFor, finding, readText, verifyCommandFor } from "./audit-shared.mjs";
 import { auditProfileContract, auditVersions } from "./audit-profile.mjs";
@@ -152,6 +152,21 @@ function viteConfigFindings(configText, profile, adapter) {
   ];
 }
 
+function defineConfigImportFindings(configText, adapter) {
+  if (!adapter.defineConfigName) return [];
+  const id = `${adapter.configId.split(".")[0]}.define-config-import`;
+  return [
+    usesUnimportedDefineConfig(configText, adapter)
+      ? finding(
+          id,
+          "drifted",
+          `Import ${adapter.defineConfigName} from ${adapter.defineConfigModule}; ` +
+            "the declaration shim loads this config outside the framework",
+        )
+      : finding(id, "aligned", `${adapter.defineConfigName} is imported or not used`),
+  ];
+}
+
 function missingConfigFindings(label) {
   return [
     ["vite.patch-css-modules", `patchCssModules cannot be present without a ${label} config`],
@@ -212,6 +227,7 @@ async function auditBuildConfig({ root, profile, appRoot }) {
   return {
     findings: [
       finding(adapter.configId, "aligned", path.relative(root, buildConfigs[0])),
+      ...defineConfigImportFindings(await readText(buildConfigs[0]), adapter),
       ...viteConfigFindings(await readText(buildConfigs[0]), profile, adapter),
     ],
     buildConfigs,

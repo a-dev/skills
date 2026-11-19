@@ -16,6 +16,8 @@ export const SKIPPED_DIRECTORIES = new Set([
   "build",
   "coverage",
   "test-results",
+  ".nuxt",
+  ".output",
 ]);
 
 const LIB_ROOT = path.dirname(fileURLToPath(import.meta.url));

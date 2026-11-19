@@ -5,6 +5,7 @@ import { resolveLayerOwner } from "./contract.mjs";
 import { analyzeLayerOrder } from "./layer-analysis.mjs";
 import { BUILD_ADAPTERS } from "./adapters.mjs";
 import { buildCheckCommandFor, finding, readText, verifyCommandFor } from "./audit-shared.mjs";
+import { readConfigStringArray } from "./vite-analysis.mjs";
 
 // .astro frontmatter and .vue <script> blocks can import the global stylesheet.
 const SOURCE_EXTENSIONS = new Set([
@@ -250,7 +251,7 @@ export async function auditAliases({ root, profile, appRoot, buildConfigs }) {
   return { findings };
 }
 
-export async function auditGlobalImport({ root, profile, appRoot, globalPath }) {
+async function countSourceImports({ root, profile, appRoot, globalPath }) {
   const stylesRoot = resolveInside(root, profile.stylesRoot);
   const relativeGlobal = path.relative(stylesRoot, globalPath).split(path.sep).join("/");
   const globalSpecifier = `${profile.alias.bare}/${relativeGlobal}`;
@@ -258,32 +259,101 @@ export async function auditGlobalImport({ root, profile, appRoot, globalPath }) 
     appRoot,
     (filePath) => SOURCE_EXTENSIONS.has(path.extname(filePath)) && !filePath.endsWith(".d.ts"),
   );
-  let globalImportCount = 0;
+  let count = 0;
   for (const sourceFile of sourceFiles) {
     const source = await readText(sourceFile);
     for (const match of source.matchAll(/\bimport\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']/g)) {
       const specifier = match[1];
-      const resolvesToGlobal =
+      if (
         specifier === globalSpecifier ||
         (specifier.startsWith(".") &&
-          path.resolve(path.dirname(sourceFile), specifier) === globalPath);
-
-      if (resolvesToGlobal) {
-        globalImportCount += 1;
+          path.resolve(path.dirname(sourceFile), specifier) === globalPath)
+      ) {
+        count += 1;
       }
     }
   }
+  return { count, globalSpecifier };
+}
+
+// Nuxt resolves `~/` and `@/` against srcDir, and `~~/` and `@@/` against the
+// project root.
+function resolveFrameworkPath(entry, { appRoot, configDir, srcDir }) {
+  const rooted = entry.match(/^(~~|@@|~|@)\/(.*)$/);
+  if (rooted) {
+    const base = rooted[1].length === 2 ? appRoot : path.join(appRoot, srcDir);
+    return path.resolve(base, rooted[2]);
+  }
+  return entry.startsWith(".") ? path.resolve(configDir, entry) : undefined;
+}
+
+async function countConfigEntries({ appRoot, globalPath, buildConfigs }, adapter) {
+  if (buildConfigs?.length !== 1) return { status: "not-verifiable", reason: "no single config" };
+  const entries = readConfigStringArray(await readText(buildConfigs[0]), {
+    ...adapter,
+    key: adapter.globalStylesheetKey,
+  });
+  if (entries.status === "missing") return { status: "supported", count: 0 };
+  if (entries.status !== "supported") return entries;
+  const context = { appRoot, configDir: path.dirname(buildConfigs[0]), srcDir: adapter.srcDir };
+  return {
+    status: "supported",
+    count: entries.values.filter((entry) => resolveFrameworkPath(entry, context) === globalPath)
+      .length,
+  };
+}
+
+export async function auditGlobalImport(context) {
+  const { profile } = context;
+  const { count: sourceCount, globalSpecifier } = await countSourceImports(context);
+  const adapter = BUILD_ADAPTERS[profile.adapter.name];
+  if (!adapter?.globalStylesheetKey) {
+    return {
+      findings: [
+        sourceCount === 1
+          ? finding("styles.global-import", "aligned", globalSpecifier, 1, 1)
+          : finding(
+              "styles.global-import",
+              sourceCount === 0 ? "missing" : "drifted",
+              "Global stylesheet must be imported exactly once",
+              1,
+              sourceCount,
+            ),
+      ],
+    };
+  }
+
+  const key = `${adapter.configId}.${adapter.globalStylesheetKey}`;
+  const config = await countConfigEntries(context, adapter);
+  if (config.status !== "supported") {
+    return {
+      findings: [
+        finding(
+          "styles.global-import",
+          "not-verifiable",
+          `Cannot read ${key}: ${config.reason}`,
+          undefined,
+          undefined,
+          verifyCommandFor(profile),
+        ),
+      ],
+    };
+  }
+  if (config.count === 1 && sourceCount === 0) {
+    return {
+      findings: [finding("styles.global-import", "aligned", `Listed once in ${key}`, 1, 1)],
+    };
+  }
   return {
     findings: [
-      globalImportCount === 1
-        ? finding("styles.global-import", "aligned", globalSpecifier, 1, 1)
-        : finding(
-            "styles.global-import",
-            globalImportCount === 0 ? "missing" : "drifted",
-            "Global stylesheet must be imported exactly once",
-            1,
-            globalImportCount,
-          ),
+      finding(
+        "styles.global-import",
+        config.count + sourceCount === 0 ? "missing" : "drifted",
+        `List the global stylesheet exactly once in ${key} and import it nowhere else; ` +
+          `${adapter.label} emits component CSS before a source import, which breaks the layer order`,
+        { [key]: 1, sourceImports: 0 },
+        { [key]: config.count, sourceImports: sourceCount },
+      ),
     ],
   };
 }

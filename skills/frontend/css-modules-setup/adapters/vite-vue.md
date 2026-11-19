@@ -4,7 +4,7 @@ This adapter has a declaration, build, contract, and real-browser fixture at `..
 
 The compact authoring preset is `vite-vue@1`. It resolves to the Vite + Vue adapter version `1.0.0`, the baseline layers `reset, base, atoms, ui`, and the default helpers `cx` and `cssVars`. These are the same defaults as `vite-react@1`. The browser tests cover the Vite development server and a production preview built from the same configuration.
 
-Read this adapter only for a Vue 3 single-page application built with Vite. The fixture covers single-file components that use `<script setup lang="ts">`. It does not cover Nuxt, server-side rendering, the Options API, the `lightningcss` transformer, or monorepos.
+Read this adapter only for a Vue 3 single-page application built with Vite. The fixture covers single-file components that use `<script setup lang="ts">`. For Nuxt, read `nuxt.md`. This adapter does not cover server-side rendering, the Options API, the `lightningcss` transformer, or monorepos.
 
 ## Dependencies
 

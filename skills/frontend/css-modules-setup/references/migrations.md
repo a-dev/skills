@@ -34,6 +34,10 @@ This release adds the `astro@1` preset. It uses methodology 1.0.0 and schema 1, 
 
 This release adds the `vite-vue@1` preset. It uses methodology 1.0.0 and schema 1, so other profiles need no change. A legacy profile with `adapter.name: "vite-vue"` migrates to `vite-vue@1`. The audit adds the blocking `vue.style-module` finding for this adapter only.
 
+### Nuxt adapter 1.0.0
+
+This release adds the `nuxt@1` preset. It uses methodology 1.0.0 and schema 1, so other profiles need no change. A legacy profile with `adapter.name: "nuxt"` migrates to `nuxt@1`. For this adapter only, `styles.global-import` counts the `css` entries in `nuxt.config.*` and requires zero source imports, and the audit adds the non-blocking `nuxt.define-config-import` finding.
+
 ## Migration boundary
 
 The audit only reports version drift. It does not rewrite the profile, the configuration, or the source.

@@ -41,6 +41,16 @@
         "vue-tsc": "3.3.14",
         "typescript": "6.0.3"
       }
+    },
+    "nuxt": {
+      "version": "1.0.0",
+      "minimums": {
+        "nuxt": "4.6.4",
+        "vite-css-modules": "1.16.1",
+        "vue": "3.5.45",
+        "vue-tsc": "3.3.14",
+        "typescript": "6.0.3"
+      }
     }
   }
 }

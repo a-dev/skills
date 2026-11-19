@@ -1,6 +1,6 @@
 # Disposable Vite + React reference fixture
 
-For the Astro fixture in `fixtures/astro/`, read `adapters/astro.md`. For the Vite + Vue fixture in `fixtures/vite-vue/`, read `adapters/vite-vue.md`.
+For the Astro fixture in `fixtures/astro/`, read `adapters/astro.md`. For the Vite + Vue fixture in `fixtures/vite-vue/`, read `adapters/vite-vue.md`. For the Nuxt fixture in `fixtures/nuxt/`, read `adapters/nuxt.md`.
 
 Read this reference in two cases: `verify` cannot use an existing CSS fixture in the project, or you change the setup templates, the audit, the adapter, or the runtime claims in this skill.
 

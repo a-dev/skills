@@ -10,7 +10,7 @@ Every resolved choice has one of these provenance labels:
 
 - `explicit`: the authored profile contains the choice.
 - `discovered`: the choice comes from explicit project facts that the caller gives (app root, package manager, or package scripts).
-- `preset`: the choice comes from the pinned preset, `vite-react@1`, `astro@1`, or `vite-vue@1`.
+- `preset`: the choice comes from the pinned preset, `vite-react@1`, `astro@1`, `vite-vue@1`, or `nuxt@1`.
 
 If an explicit choice disagrees with a discovered executable fact, the resolver keeps the explicit value and returns a `drift` record. It does not silently replace either side. If the resolver discovers more than one application root, it returns `ambiguities` until `appRoot` is explicit.
 
