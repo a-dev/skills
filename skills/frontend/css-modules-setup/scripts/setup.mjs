@@ -3,8 +3,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import postcss from "postcss";
+import { fileURLToPath } from "node:url";
 
 import { auditProject } from "./audit.mjs";
 import {
@@ -19,7 +18,15 @@ import {
   validateInput,
   resolvedOutput,
 } from "./contract.mjs";
-import { exists, preflightWriteSet, readJson, resolveInside } from "./lib.mjs";
+import {
+  COMMON_CLI_OPTIONS,
+  exists,
+  isEntryPoint,
+  parseCliArgs,
+  preflightWriteSet,
+  readJson,
+  resolveInside,
+} from "./lib.mjs";
 
 const MODES = new Set(["audit", "bootstrap", "align", "migrate", "verify", "show-config"]);
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -40,8 +47,10 @@ const SUPPORTED_ADAPTERS = new Map(
     Number.parseInt(adapter.version.split(".")[0], 10),
   ]),
 );
-const SCRIPT_ROOT_FILES = [
+export const SCRIPT_ROOT_FILES = [
   "audit.mjs",
+  "ci-analysis.mjs",
+  "vite-analysis.mjs",
   "layer-analysis.mjs",
   "color-analysis.mjs",
   "contract.mjs",
@@ -50,9 +59,9 @@ const SCRIPT_ROOT_FILES = [
 ];
 // eslint-plugin.mjs holds the rule implementations that oxlint-plugin.mjs
 // re-exports; it has no ESLint import and ships with both engines.
-const BASE_HARNESS_FILES = ["eslint-plugin.mjs", "stylelint-plugin.mjs"];
-const OXLINT_SCRIPT_FILES = ["check-oxlint.mjs"];
-const OXLINT_HARNESS_FILES = ["oxlint-plugin.mjs"];
+export const BASE_HARNESS_FILES = ["eslint-plugin.mjs", "stylelint-plugin.mjs"];
+export const OXLINT_SCRIPT_FILES = ["check-oxlint.mjs"];
+export const OXLINT_HARNESS_FILES = ["oxlint-plugin.mjs"];
 const HARNESS_ROOT_PATH = ".agents/css-modules-harness";
 // Earlier setups copied the matching schema beside the profile and pointed
 // $schema at it. The harness assets now carry both schemas, so these copies are
@@ -73,7 +82,15 @@ const ENGINE_DEPENDENCIES = {
   eslint: ["@babel/core", "@babel/eslint-parser", "eslint"],
   oxlint: ["oxc-parser", "oxlint"],
 };
-const TEMPLATE_DEPENDENCIES = ["postcss"];
+
+function planDependencies(mode, resolvedProfile, lintEngine) {
+  return [
+    ...new Set([
+      ...(mode === "bootstrap" ? ["vite-css-modules"] : []),
+      ...(resolvedProfile.enforcement ? enforcementDependencies(lintEngine) : []),
+    ]),
+  ];
+}
 
 function enforcementDependencies(engine = "eslint") {
   return [...BASE_ENFORCEMENT_DEPENDENCIES, ...ENGINE_DEPENDENCIES[engine]].sort();
@@ -552,11 +569,41 @@ function validateTemplateInputs(profile, inputs) {
   return errors;
 }
 
-function validateRenderedCss(files) {
+async function loadPostcss() {
+  try {
+    return (await import("postcss")).default;
+  } catch (error) {
+    if (error?.code === "ERR_MODULE_NOT_FOUND") return null;
+    throw error;
+  }
+}
+
+function findStructuralCssErrors(content) {
   const errors = [];
-  for (const file of files.filter(({ path: filePath }) => filePath.endsWith(".css"))) {
+  let depth = 0;
+  for (const character of content.replace(/\/\*[\s\S]*?\*\//g, "")) {
+    if (character === "{") depth += 1;
+    if (character === "}") depth -= 1;
+    if (depth < 0) break;
+  }
+  if (depth !== 0) errors.push("unbalanced braces");
+  if (/:\s*;/.test(content)) errors.push("empty declaration");
+  return errors;
+}
+
+async function validateRenderedCss(files) {
+  const errors = [];
+  const cssFiles = files.filter(({ path: filePath }) => filePath.endsWith(".css"));
+  const postcss = cssFiles.length > 0 ? await loadPostcss() : null;
+  for (const file of cssFiles) {
     if (file.content.includes("{{")) {
       errors.push(`${file.path}: rendered CSS contains an unresolved placeholder`);
+      continue;
+    }
+    if (!postcss) {
+      for (const problem of findStructuralCssErrors(file.content)) {
+        errors.push(`${file.path}: invalid rendered CSS (${problem})`);
+      }
       continue;
     }
     try {
@@ -683,7 +730,7 @@ async function renderBaseline(profile, inputs) {
     ),
   });
 
-  return { requiredInputs: [], errors: validateRenderedCss(files), files };
+  return { requiredInputs: [], errors: await validateRenderedCss(files), files };
 }
 
 async function classifyDesiredFiles(
@@ -819,7 +866,11 @@ export async function planSetup({
     selectedProfilePath = path.join(resolvedRoot, ".agents", "css-modules.json");
   }
   if (!(await exists(selectedProfilePath))) {
-    throw new Error(`${mode} requires a selected profile`);
+    throw new Error(
+      profileSource
+        ? `Profile source not found inside the project root: ${profileSource}`
+        : `${mode} requires a selected profile: pass --profile-source or create .agents/css-modules.json`,
+    );
   }
 
   const profileInput = await readJson(selectedProfilePath);
@@ -947,11 +998,7 @@ export async function planSetup({
         requiredInputs: rendered.requiredInputs,
         templateErrors: rendered.errors,
         compatibility,
-        dependencies: [
-          ...TEMPLATE_DEPENDENCIES,
-          ...(mode === "bootstrap" ? ["vite-css-modules"] : []),
-          ...(storedResolvedProfile.enforcement ? enforcementDependencies(lintEngine) : []),
-        ],
+        dependencies: planDependencies(mode, storedResolvedProfile, lintEngine),
         commands: Object.entries(storedResolvedProfile.commands ?? {}).map(([id, command]) => ({
           id,
           command,
@@ -970,11 +1017,7 @@ export async function planSetup({
         resolvedProfile: storedResolvedProfile,
         requiredInputs: rendered.requiredInputs,
         compatibility,
-        dependencies: [
-          ...TEMPLATE_DEPENDENCIES,
-          ...(mode === "bootstrap" ? ["vite-css-modules"] : []),
-          ...(storedResolvedProfile.enforcement ? enforcementDependencies(lintEngine) : []),
-        ],
+        dependencies: planDependencies(mode, storedResolvedProfile, lintEngine),
         commands: Object.entries(storedResolvedProfile.commands ?? {}).map(([id, command]) => ({
           id,
           command,
@@ -1014,11 +1057,7 @@ export async function planSetup({
       packageManager:
         audit.findings.find(({ id }) => id === "project.package-manager")?.actual ?? undefined,
     },
-    dependencies: [
-      ...(mode === "bootstrap" ? TEMPLATE_DEPENDENCIES : []),
-      ...(mode === "bootstrap" ? ["vite-css-modules"] : []),
-      ...(storedResolvedProfile.enforcement ? enforcementDependencies(lintEngine) : []),
-    ],
+    dependencies: planDependencies(mode, storedResolvedProfile, lintEngine),
     commands: Object.entries(storedResolvedProfile.commands ?? {}).map(([id, command]) => ({
       id,
       command,
@@ -1215,33 +1254,25 @@ export function formatPlan(plan) {
 }
 
 function parseArgs(argv) {
-  const [first, ...rest] = argv;
-  const help = first === "--help" || first === "-h";
-  const options = {
-    mode: help ? undefined : first,
-    help,
-    root: process.cwd(),
-    format: "human",
-    apply: false,
-    check: false,
-  };
-
-  for (let index = 0; index < rest.length; index += 1) {
-    const argument = rest[index];
-    if (argument === "--root") options.root = rest[++index];
-    else if (argument === "--profile-source") options.profileSource = rest[++index];
-    else if (argument === "--inputs") options.inputsPath = rest[++index];
-    else if (argument === "--format") options.format = rest[++index];
-    else if (argument === "--apply") options.apply = true;
-    else if (argument === "--check") options.check = true;
-    else if (argument === "--authorize-migrate") options.authorizeMigrate = true;
-    else if (argument === "--to") options.targetFormat = rest[++index];
-    else if (argument === "--compact") options.targetFormat = "compact";
-    else if (argument === "--help" || argument === "-h") options.help = true;
-    else throw new Error(`Unknown argument: ${argument}`);
-  }
-
-  if (!["human", "json"].includes(options.format)) throw new Error("format must be human or json");
+  const { positionals, compact, ...options } = parseCliArgs(
+    argv,
+    {
+      root: COMMON_CLI_OPTIONS.root,
+      format: COMMON_CLI_OPTIONS.format,
+      help: COMMON_CLI_OPTIONS.help,
+      "profile-source": {},
+      inputs: { key: "inputsPath" },
+      apply: { type: "boolean", default: false },
+      check: { type: "boolean", default: false },
+      "authorize-migrate": { type: "boolean", default: false },
+      to: { key: "targetFormat" },
+      compact: { type: "boolean", default: false },
+    },
+    { positionals: true },
+  );
+  if (positionals.length > 1) throw new Error(`Unexpected argument: ${positionals[1]}`);
+  options.mode = options.help ? undefined : positionals[0];
+  if (compact) options.targetFormat = "compact";
   if (options.targetFormat && !["legacy", "compact"].includes(options.targetFormat)) {
     throw new Error("--to must be legacy or compact");
   }
@@ -1313,6 +1344,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   await main();
 }

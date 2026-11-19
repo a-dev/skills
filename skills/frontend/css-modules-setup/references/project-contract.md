@@ -106,8 +106,6 @@ Color templates apply only when `colorTokens.enabled` is true. Palette values re
 
 When enforcement is enabled, `sharedApi.modules[].export` is a runtime CSS-module contract, not just a name in a barrel. The bundled checker follows direct default CSS-module re-exports, local imported bindings, and relative `export *` barrels. A proven wrong value, wrong module, or type-only export is a violation. External imports, namespace values, cycles, and unresolved expressions are reported as analysis uncertainty; no finding is treated as proof in those cases.
 
-The TSX rules use the compact profile's `lintEngine` when set. Otherwise, setup checks the project's lint config files and package scripts, then its dependencies. It selects ESLint when both engines appear or neither does. For Oxlint, setup installs `oxlint` and `oxc-parser`. For ESLint, it installs `eslint`, `@babel/eslint-parser`, and `@babel/core`. Both engines use Stylelint and the cross-file checks.
-
 ## Profile validation
 
 Setup installs both schemas in `.agents/css-modules-harness/assets/`, including when `checks` is `"off"`. The profile's `$schema` points at `./css-modules-harness/assets/css-modules.compact.schema.json` for compact profiles or `./css-modules-harness/assets/css-modules.schema.json` for legacy profiles. Editors use this reference. The audit and checker ignore it and load the schemas bundled with their own scripts.

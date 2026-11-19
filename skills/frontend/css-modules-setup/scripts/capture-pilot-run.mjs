@@ -4,10 +4,11 @@ import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { runDeclaredCheck } from "./run-eval-fixtures.mjs";
 import { readBehavioralCases } from "./validate-eval-fixtures.mjs";
+import { isEntryPoint, parseCliArgs } from "./lib.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
@@ -301,18 +302,23 @@ async function sha256(filePath) {
 }
 
 function parseArgs(argv) {
-  const value = (name) => {
-    const index = argv.indexOf(name);
-    if (index < 0 || !argv[index + 1]) throw new Error(`${name} is required`);
-    return argv[index + 1];
-  };
-  return {
-    run: value("--run"),
-    caseId: value("--case"),
-    model: value("--model"),
-    revision: value("--revision"),
-    repeat: Number(value("--repeat")),
-  };
+  const options = parseCliArgs(argv, {
+    run: {},
+    case: { key: "caseId" },
+    model: {},
+    revision: {},
+    repeat: {},
+  });
+  for (const [flag, key] of Object.entries({
+    run: "run",
+    case: "caseId",
+    model: "model",
+    revision: "revision",
+    repeat: "repeat",
+  })) {
+    if (!options[key]) throw new Error(`--${flag} is required`);
+  }
+  return { ...options, repeat: Number(options.repeat) };
 }
 
 async function main() {
@@ -327,6 +333,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   await main();
 }

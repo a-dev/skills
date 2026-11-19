@@ -29,15 +29,9 @@ Private boolean data state uses presence:
 .root[data-loading] {
   cursor: progress;
 }
-
-The source checker supports `value || undefined`, a ternary with one known
-present branch and one known omitted branch (including either branch order),
-and the constants `true`, `null`, and the global `undefined`. It rejects
-`value ?? undefined` when `value` can be `false`, any ternary branch that is
-the literal `false`, and a locally shadowed `undefined`. These syntax checks
-prevent known `data-loading="false"` serialization; they do not establish the
-product meaning of an arbitrary condition.
 ```
+
+Write the attribute as `value || undefined` or as a ternary with `undefined` in one branch. Do not use `value ?? undefined` or a literal `false` branch. Both can render `data-loading="false"`, and the presence selector matches that. The checker rule `css-modules/data-boolean-presence` enforces this.
 
 Meaningful ARIA false values remain present:
 

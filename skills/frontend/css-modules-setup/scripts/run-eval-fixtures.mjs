@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { createServer, preview } from "vite";
 
@@ -16,6 +16,7 @@ import { checkProject, exitCodeForCheck } from "./check.mjs";
 import { planSetup } from "./setup.mjs";
 import { prepareEvalFixtures } from "./prepare-eval-fixtures.mjs";
 import { readBehavioralCases, validateBehavioralCases } from "./validate-eval-fixtures.mjs";
+import { isEntryPoint, parseCliArgs } from "./lib.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
@@ -302,11 +303,10 @@ async function writeBootstrapProfile(root) {
 }
 
 function parseArgs(argv) {
-  const caseIndex = argv.indexOf("--case");
-  return {
-    caseId: caseIndex >= 0 ? argv[caseIndex + 1] : "all",
-    browser: argv.includes("--browser"),
-  };
+  return parseCliArgs(argv, {
+    case: { key: "caseId", default: "all" },
+    browser: { type: "boolean", default: false },
+  });
 }
 
 async function main() {
@@ -320,6 +320,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   await main();
 }

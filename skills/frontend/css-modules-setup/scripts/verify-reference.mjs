@@ -5,10 +5,11 @@ import { cp, mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from "n
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { checkProject } from "./check.mjs";
 import { readResolvedContract } from "./contract.mjs";
+import { isEntryPoint } from "./lib.mjs";
 import { applySetupPlan, planSetup } from "./setup.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -835,6 +836,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   await main();
 }

@@ -10,9 +10,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { oxlintRuleIds } from "../harness/oxlint-plugin.mjs";
 import {
+  COMMON_CLI_OPTIONS,
   exitCodeForFindings,
   finalizeFindings,
   formatFindingsReport,
+  isEntryPoint,
+  parseCliArgs,
   resolveInside,
   selectSeverity,
 } from "./lib.mjs";
@@ -187,18 +190,7 @@ export function formatOxlint(result) {
 }
 
 function parseArgs(argv) {
-  const options = { root: process.cwd(), profilePath: ".agents/css-modules.json", format: "human" };
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
-    if (argument === "--root") options.root = argv[++index];
-    else if (argument === "--profile") options.profilePath = argv[++index];
-    else if (argument === "--format") options.format = argv[++index];
-    else if (argument === "--severity") options.severity = argv[++index];
-    else if (argument === "--help" || argument === "-h") options.help = true;
-    else throw new Error(`Unknown argument: ${argument}`);
-  }
-  if (!["human", "json"].includes(options.format)) throw new Error("format must be human or json");
-  return options;
+  return parseCliArgs(argv, { ...COMMON_CLI_OPTIONS, severity: {} });
 }
 
 function usage() {
@@ -232,6 +224,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   await main();
 }

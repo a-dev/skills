@@ -2,8 +2,11 @@
 // into projects beside the checker scripts, so it must import nothing outside
 // this directory and node built-ins.
 
+import { realpathSync } from "node:fs";
 import { access, lstat, readdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
+import process from "node:process";
+import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 export const SKIPPED_DIRECTORIES = new Set([
@@ -29,6 +32,53 @@ async function loadProfileSchema() {
 }
 
 const DEFAULT_PROFILE_SCHEMA = await loadProfileSchema();
+
+export function isEntryPoint(moduleUrl) {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+export const COMMON_CLI_OPTIONS = {
+  root: { default: () => process.cwd() },
+  profile: { key: "profilePath", default: ".agents/css-modules.json" },
+  format: { default: "human" },
+  help: { type: "boolean", short: "h", default: false },
+};
+
+function camelCase(flag) {
+  return flag.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+}
+
+export function parseCliArgs(argv, options, { positionals = false } = {}) {
+  const parsed = parseArgs({
+    args: argv,
+    allowPositionals: positionals,
+    strict: true,
+    options: Object.fromEntries(
+      Object.entries(options).map(([flag, option]) => [
+        flag,
+        {
+          type: option.type ?? "string",
+          ...(option.short ? { short: option.short } : {}),
+          ...(option.multiple ? { multiple: true } : {}),
+        },
+      ]),
+    ),
+  });
+  const result = {};
+  for (const [flag, option] of Object.entries(options)) {
+    const fallback = typeof option.default === "function" ? option.default() : option.default;
+    result[option.key ?? camelCase(flag)] = parsed.values[flag] ?? fallback;
+  }
+  if ("format" in options && !["human", "json"].includes(result.format)) {
+    throw new Error("--format must be human or json");
+  }
+  return positionals ? { ...result, positionals: parsed.positionals } : result;
+}
 
 export async function exists(filePath) {
   try {

@@ -33,25 +33,48 @@ Compose shared styles and local role classes in JSX. Use the names and layers re
   color: var(--color-action-fg);
 }
 
+.variant-primary {
+  background: var(--color-action-bg);
+}
+
+.variant-secondary {
+  background: transparent;
+}
+
+.spinner {
+  opacity: 0;
+}
+
 .root[data-loading] .spinner {
   opacity: 1;
 }
 ```
 
 ```tsx
+import type { ReactNode } from "react";
 import { cx, atoms } from "#styles";
 import styles from "./Button.module.css";
+
+type Variant = "primary" | "secondary";
 
 const VARIANT_CLASS = {
   primary: styles.variantPrimary,
   secondary: styles.variantSecondary,
-} satisfies Record<"primary" | "secondary", string>;
+} satisfies Record<Variant, string>;
 
-export function Button({ variant = "primary", loading = false, className, children }) {
+type ButtonProps = {
+  variant?: Variant;
+  loading?: boolean;
+  className?: string;
+  children: ReactNode;
+};
+
+export function Button({ variant = "primary", loading = false, className, children }: ButtonProps) {
   return (
     <button
       className={cx(atoms.cluster, styles.root, VARIANT_CLASS[variant], className)}
       data-loading={loading || undefined}
+      aria-busy={loading || undefined}
       disabled={loading}
     >
       <span className={styles.spinner} aria-hidden="true" />
@@ -61,7 +84,7 @@ export function Button({ variant = "primary", loading = false, className, childr
 }
 ```
 
-Adapt the example to the project's alias, helper, shared admission rule, semantic roles, layers, spacing, and loading policy. Use an exhaustive typed lookup for closed variants. Here, loading disables the button and adds a private presence-only visual marker. Add meaningful ARIA state when needed.
+Adapt the example to the project's alias, helper, shared admission rule, semantic roles, layers, spacing, and loading policy. Use an exhaustive typed lookup for closed variants. Here, one `loading` value disables the button, exposes `aria-busy`, and adds a private presence-only visual marker.
 
 ## Load the project contract
 
@@ -118,8 +141,8 @@ Run the profile's applicable `css:generate`, `css:types`, `css:check`, and `css:
 ## Source rules
 
 - Use one co-located `*.module.css` per component boundary and short role names such as `root`, `icon`, `label`, and `action`.
-- With `camelCaseOnly`, consume kebab-case classes as camelCase. Literal bracket access is equivalent to dot access; dynamic string construction is prohibited. An exhaustive typed lookup map is the supported closed-variant form.
-- Author local class names in kebab-case (`.variant-ghost`, never `.variantGhost`) and consume them as camelCase in TS/JS (`styles.variantGhost`). After adding or renaming a class, run the declaration command and confirm the generated key. If it stays kebab-case, `camelCaseOnly` is missing from the executable configuration: report that drift and do not rename the CSS class or switch to bracket access to work around it.
+- Author local class names in kebab-case (`.variant-ghost`, never `.variantGhost`) and consume them as camelCase in TS/JS (`styles.variantGhost`). `styles["variantGhost"]` is the same key as `styles.variantGhost`. Never build a key from a string at runtime; use an exhaustive typed lookup map for closed variants.
+- After adding or renaming a class, run the declaration command and confirm the generated key is camelCase. If it stays kebab-case, `camelCaseOnly` is missing from the executable configuration. Report that drift. Do not rename the CSS class, and do not use `styles["variant-ghost"]` to work around it.
 - Every authored styled element owns a class. Relationship selectors between owned classes, pseudo-elements, and narrow injected-content exceptions are documented in `references/edge-cases.md`.
 - Component modules consume semantic roles only when the profile enables the color contract. `currentColor`, `transparent`, and appropriate CSS system colors remain valid exceptions.
 - Application-owned runtime values use the configured custom-property helper with private `--_` names. If the configured helper does not exist, do not add it to the shared API, because setup owns that. Set the property locally with a typed style object (`` style={{ "--_width": `${width}px` } as CSSProperties} ``) and report the missing helper. Library-owned geometry may remain inline only at the documented integration boundary.

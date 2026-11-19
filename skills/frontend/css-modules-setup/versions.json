@@ -10,8 +10,8 @@
     "runRecordVersion": 1
   },
   "enforcement": {
-    "oxlint": "1.87.0",
-    "oxc-parser": "0.153.0"
+    "oxlint": "1.94.0",
+    "oxc-parser": "0.159.0"
   },
   "adapters": {
     "vite-react": {
