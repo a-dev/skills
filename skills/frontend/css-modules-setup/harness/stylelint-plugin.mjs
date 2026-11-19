@@ -166,19 +166,22 @@ function inspectDescendantTypes(container, { ownedClassSeen, relationshipSeen },
   flush();
 }
 
+const CLASS_NAME_CASES = {
+  kebab: [/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, "kebab-case"],
+  camel: [/^[a-z][a-zA-Z0-9]*$/, "camelCase"],
+};
+
 const plugins = [
   plugin(
     "css-modules/class-pattern",
-    "Use kebab-case for authored CSS Module class names.",
-    (root, _options, warn) => {
+    "Use the adapter's case for authored CSS Module class names.",
+    (root, { classNameCase = "kebab" }, warn) => {
+      const [pattern, caseName] = CLASS_NAME_CASES[classNameCase];
       root.walkRules((rule) => {
         parseSelectors(rule, (selectors) => {
           selectors.walkClasses((classNode) => {
-            if (
-              !isGlobalClass(classNode) &&
-              !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(classNode.value)
-            ) {
-              warn(rule, `Class .${classNode.value} must use kebab-case.`);
+            if (!isGlobalClass(classNode) && !pattern.test(classNode.value)) {
+              warn(rule, `Class .${classNode.value} must use ${caseName}.`);
             }
           });
         });

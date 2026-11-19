@@ -4,7 +4,7 @@ This adapter is the reference stack adapter. It has declaration, build, contract
 
 The compact authoring preset is `vite-react@1`. It resolves to the tested Vite + React adapter version `1.0.0`, the baseline layers `reset, base, atoms, ui`, and the default helpers `cx` and `cssVars`. The reference fixture and the browser tests cover the Vite development server and a production preview built from the same configuration. Other stacks need their own adapter and equivalent evidence.
 
-Read this adapter only for a Vite + React target. For Astro, read `astro.md`. For Vite + Vue, read `vite-vue.md`. For Nuxt, read `nuxt.md`. Do not call another framework supported until it has its own adapter and equivalent fixtures.
+Read this adapter only for a Vite + React target. For Astro, read `astro.md`. For Vite + Vue, read `vite-vue.md`. For Nuxt, read `nuxt.md`. For Next.js, read `next.md`. Do not call another framework supported until it has its own adapter and equivalent fixtures.
 
 ## Dependencies
 

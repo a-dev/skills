@@ -71,5 +71,23 @@
         "strategy": "unlayered"
       }
     }
+  },
+  "next@1": {
+    "methodologyVersion": "1.0.0",
+    "profileSchemaVersion": 1,
+    "adapter": {
+      "name": "next",
+      "version": "1.0.0"
+    },
+    "helpers": {
+      "classNames": "cx",
+      "cssVariables": "cssVars"
+    },
+    "layers": {
+      "order": ["reset", "base", "atoms", "ui"],
+      "localModules": {
+        "strategy": "unlayered"
+      }
+    }
   }
 }

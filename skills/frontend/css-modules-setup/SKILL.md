@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Start this skill manually. It installs or verifies the configuration that the model-invoked `css-modules` skill uses.
 
-Four stack adapters have executable fixtures: Vite + React (`vite-react@1`, the reference), Astro (`astro@1`), Vite + Vue (`vite-vue@1`), and Nuxt (`nuxt@1`). The project owns the shared API, the layer topology, the visual values, and the CSS-specific verification commands. For the map from legacy fields to resolved fields, read `references/resolved-contract.md`.
+Five stack adapters have executable fixtures: Vite + React (`vite-react@1`, the reference), Astro (`astro@1`), Vite + Vue (`vite-vue@1`), Nuxt (`nuxt@1`), and Next.js (`next@1`). The project owns the shared API, the layer topology, the visual values, and the CSS-specific verification commands. For the map from legacy fields to resolved fields, read `references/resolved-contract.md`.
 
 Use the compact, versioned format for new profiles:
 
@@ -65,7 +65,7 @@ node <css-modules-setup-skill>/scripts/setup.mjs show-config \
 
 ## Step 1: audit the project
 
-The audit reads the Vite options from `vite.config.*` for `vite-react` and `vite-vue`, from the `vite` key of `astro.config.*` for `astro`, and from the `vite` key of `nuxt.config.*` for `nuxt`. It recognizes these configuration shapes:
+The audit reads the Vite options from `vite.config.*` for `vite-react` and `vite-vue`, from the `vite` key of `astro.config.*` for `astro`, and from the `vite` key of `nuxt.config.*` for `nuxt`. Next.js does not use Vite, so for `next` the audit reads the `css:generate` package script instead and accepts a missing `next.config.*`. It recognizes these configuration shapes:
 
 - objects that the file exports directly
 - `defineConfig` calls imported from `vite`, from `astro/config` for Astro, or `defineNuxtConfig` imported from `nuxt/config` for Nuxt
@@ -142,7 +142,7 @@ This step is complete when the user can see all of the writes before any mutatio
 
 Alignment and bootstrap stop on blocking compatibility findings. Apply only migrations that the scripts support and that the user explicitly requested. Report unsupported migrations.
 
-For Vite + React, read `adapters/vite-react.md`. For Astro, read `adapters/astro.md`. For Vite + Vue, read `adapters/vite-vue.md`. For Nuxt, read `adapters/nuxt.md`. For the meaning of the profile and the templates, read `references/project-contract.md`.
+For Vite + React, read `adapters/vite-react.md`. For Astro, read `adapters/astro.md`. For Vite + Vue, read `adapters/vite-vue.md`. For Nuxt, read `adapters/nuxt.md`. For Next.js, read `adapters/next.md`. For the meaning of the profile and the templates, read `references/project-contract.md`.
 
 If the audit reports a version mismatch, read `references/migrations.md`. Change versions or configuration only in explicit `migrate` mode.
 

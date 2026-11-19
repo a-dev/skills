@@ -9,7 +9,7 @@
     "$schema": { "type": "string" },
     "format": { "const": "css-modules-compact" },
     "version": { "const": 1 },
-    "preset": { "enum": ["vite-react@1", "astro@1", "vite-vue@1", "nuxt@1"] },
+    "preset": { "enum": ["vite-react@1", "astro@1", "vite-vue@1", "nuxt@1", "next@1"] },
     "appRoot": { "type": "string", "minLength": 1 },
     "styles": {
       "type": "object",

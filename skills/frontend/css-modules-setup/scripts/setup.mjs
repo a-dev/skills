@@ -92,7 +92,9 @@ const ENGINE_DEPENDENCIES = {
 function planDependencies(mode, resolvedProfile, lintEngine) {
   return [
     ...new Set([
-      ...(mode === "bootstrap" ? ["vite-css-modules"] : []),
+      ...(mode === "bootstrap"
+        ? [BUILD_ADAPTERS[resolvedProfile.adapter.name]?.declarationPackage ?? "vite-css-modules"]
+        : []),
       ...(resolvedProfile.enforcement ? enforcementDependencies(lintEngine) : []),
     ]),
   ];

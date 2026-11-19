@@ -8,6 +8,7 @@ import postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
 import stylelint from "stylelint";
 
+import { BUILD_ADAPTERS } from "./adapters.mjs";
 import stylelintPlugins, { stylelintRuleIds } from "../harness/stylelint-plugin.mjs";
 import { colorValuePositions } from "./color-analysis.mjs";
 import {
@@ -149,6 +150,7 @@ async function runStylelint(root, profile, severity, palette) {
       themeAttribute: profile.colorTokens.enabled ? profile.colorTokens.themeAttribute : null,
       themeOwner: profile.colorTokens.enabled ? profile.colorTokens.themeOwner : null,
       expectedLayer: expectedLayer(profile, relativeFile),
+      classNameCase: BUILD_ADAPTERS[profile.adapter.name]?.classNameCase ?? "kebab",
       privateBooleanAttributes: profile.enforcement?.privateBooleanAttributes ?? ["data-loading"],
     };
     const result = await stylelint.lint({

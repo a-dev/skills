@@ -14,6 +14,8 @@ export const NUXT_CONFIG_NAMES = [
   "nuxt.config.mjs",
 ];
 
+export const NEXT_CONFIG_NAMES = ["next.config.ts", "next.config.mjs", "next.config.js"];
+
 export const ASTRO_CONFIG_NAMES = [
   "astro.config.mjs",
   "astro.config.js",
@@ -35,8 +37,13 @@ export const ASTRO_CONFIG_NAMES = [
 // globalStylesheetKey requires the global stylesheet there and nowhere else;
 // srcDir is where `~/` and `@/` resolve. The declaration shim imports the Nuxt
 // config outside Nuxt, so defineConfigName must be an explicit import.
+// Next.js builds with Turbopack, not Vite: its config is optional and holds no
+// CSS Module settings, typed-css-modules writes the declarations, and Turbopack
+// exports class keys exactly as written, so classNameCase makes authored
+// classes camelCase instead of kebab-case.
 export const BUILD_ADAPTERS = {
   "vite-react": {
+    declarationPackage: "vite-css-modules",
     label: "Vite",
     configId: "vite.config",
     configNames: VITE_CONFIG_NAMES,
@@ -44,6 +51,7 @@ export const BUILD_ADAPTERS = {
     styleTypesModule: "react",
   },
   "vite-vue": {
+    declarationPackage: "vite-css-modules",
     label: "Vite",
     configId: "vite.config",
     configNames: VITE_CONFIG_NAMES,
@@ -52,6 +60,7 @@ export const BUILD_ADAPTERS = {
     forbidStyleModuleBlocks: true,
   },
   astro: {
+    declarationPackage: "vite-css-modules",
     label: "Astro",
     configId: "astro.config",
     configNames: ASTRO_CONFIG_NAMES,
@@ -61,6 +70,7 @@ export const BUILD_ADAPTERS = {
     styleTypesModule: "react",
   },
   nuxt: {
+    declarationPackage: "vite-css-modules",
     label: "Nuxt",
     configId: "nuxt.config",
     configNames: NUXT_CONFIG_NAMES,
@@ -71,6 +81,15 @@ export const BUILD_ADAPTERS = {
     forbidStyleModuleBlocks: true,
     globalStylesheetKey: "css",
     srcDir: "app",
+  },
+  next: {
+    label: "Next.js",
+    configId: "next.config",
+    configNames: NEXT_CONFIG_NAMES,
+    configOptional: true,
+    declarationPackage: "typed-css-modules",
+    classNameCase: "camel",
+    styleTypesModule: "react",
   },
 };
 

@@ -167,6 +167,49 @@ function defineConfigImportFindings(configText, adapter) {
   ];
 }
 
+const CAMEL_CASE_FLAG = /(?:^|\s)(?:-c|--camelCase)(?=\s|$)/;
+
+// typed-css-modules keys follow the authored class names unless --camelCase
+// renames them, and Turbopack exports the authored names, so a renamed key
+// typechecks but reads undefined at runtime.
+async function typedCssModulesFindings(appRoot, profile) {
+  const packagePath = path.join(appRoot, "package.json");
+  const script = (await exists(packagePath))
+    ? (await readJson(packagePath)).scripts?.["css:generate"]
+    : undefined;
+  if (typeof script !== "string" || !/(?:^|\s)tcm(?=\s|$)/.test(script)) {
+    return [
+      finding(
+        "next.declarations",
+        "not-verifiable",
+        "The css:generate package script does not run typed-css-modules (tcm)",
+        "tcm",
+        script,
+        verifyCommandFor(profile),
+      ),
+    ];
+  }
+  return [
+    CAMEL_CASE_FLAG.test(script)
+      ? finding(
+          "next.declarations",
+          "drifted",
+          "Remove --camelCase from tcm: Turbopack exports class keys as written, " +
+            "so renamed declaration keys read undefined at runtime",
+          "tcm without --camelCase",
+          script,
+        )
+      : finding("next.declarations", "aligned", script),
+  ];
+}
+
+async function declarationFindings({ appRoot, profile, adapter, configPath }) {
+  if (adapter.declarationPackage === "typed-css-modules") {
+    return typedCssModulesFindings(appRoot, profile);
+  }
+  return viteConfigFindings(await readText(configPath), profile, adapter);
+}
+
 function missingConfigFindings(label) {
   return [
     ["vite.patch-css-modules", `patchCssModules cannot be present without a ${label} config`],
@@ -203,6 +246,15 @@ async function auditBuildConfig({ root, profile, appRoot }) {
     }
   }
 
+  if (buildConfigs.length === 0 && adapter.configOptional) {
+    return {
+      findings: [
+        finding(adapter.configId, "aligned", `No ${adapter.label} config; none is required`),
+        ...(await declarationFindings({ appRoot, profile, adapter })),
+      ],
+      buildConfigs,
+    };
+  }
   if (buildConfigs.length === 0) {
     return {
       findings: [
@@ -228,7 +280,7 @@ async function auditBuildConfig({ root, profile, appRoot }) {
     findings: [
       finding(adapter.configId, "aligned", path.relative(root, buildConfigs[0])),
       ...defineConfigImportFindings(await readText(buildConfigs[0]), adapter),
-      ...viteConfigFindings(await readText(buildConfigs[0]), profile, adapter),
+      ...(await declarationFindings({ appRoot, profile, adapter, configPath: buildConfigs[0] })),
     ],
     buildConfigs,
   };
@@ -420,6 +472,7 @@ function isBlockingFinding({ id, status }) {
     id === "layers.order" ||
     id === "astro.inline-layer-order" ||
     id === "vue.style-module" ||
+    id === "next.declarations" ||
     id.startsWith("layers.module.") ||
     id.startsWith("layers.ownership.") ||
     id === "styles.global-import" ||

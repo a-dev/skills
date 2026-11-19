@@ -38,9 +38,10 @@ jobs:
             skills/frontend/css-modules-setup/fixtures/astro/package-lock.json
             skills/frontend/css-modules-setup/fixtures/vite-vue/package-lock.json
             skills/frontend/css-modules-setup/fixtures/nuxt/package-lock.json
+            skills/frontend/css-modules-setup/fixtures/next/package-lock.json
       - run: npm ci
-      - name: Install Astro, Vite + Vue, and Nuxt fixture dependencies
-        run: npm run css:astro:install && npm run css:vue:install && npm run css:nuxt:install
+      - name: Install Astro, Vite + Vue, Nuxt, and Next.js fixture dependencies
+        run: npm run css:astro:install && npm run css:vue:install && npm run css:nuxt:install && npm run css:next:install
       - run: npx playwright install --with-deps chromium
       - name: Development and production cascade, composition, theme, state, and accessibility fixtures
         run: npm run css:browser

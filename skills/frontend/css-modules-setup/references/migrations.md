@@ -38,6 +38,10 @@ This release adds the `vite-vue@1` preset. It uses methodology 1.0.0 and schema 
 
 This release adds the `nuxt@1` preset. It uses methodology 1.0.0 and schema 1, so other profiles need no change. A legacy profile with `adapter.name: "nuxt"` migrates to `nuxt@1`. For this adapter only, `styles.global-import` counts the `css` entries in `nuxt.config.*` and requires zero source imports, and the audit adds the non-blocking `nuxt.define-config-import` finding.
 
+### Next.js adapter 1.0.0
+
+This release adds the `next@1` preset. It uses methodology 1.0.0 and schema 1, so other profiles need no change. A legacy profile with `adapter.name: "next"` migrates to `next@1`. For this adapter only, `css-modules/class-pattern` requires camelCase class names, because Turbopack exports class keys as written. The audit reads the `css:generate` package script instead of a Vite config and adds the `next.declarations` finding, which blocks when `tcm` runs with `--camelCase`.
+
 ## Migration boundary
 
 The audit only reports version drift. It does not rewrite the profile, the configuration, or the source.

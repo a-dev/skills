@@ -92,6 +92,7 @@ for (const [adapter, label] of [
   ["astro", "Astro"],
   ["vite-vue", "Vite + Vue"],
   ["nuxt", "Nuxt"],
+  ["next", "Next.js"],
 ]) {
   test(`the ${label} adapter's minimums match the ${label} fixture's pinned dependencies`, async () => {
     const versions = await json("../versions.json");

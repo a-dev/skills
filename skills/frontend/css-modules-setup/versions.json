@@ -51,6 +51,15 @@
         "vue-tsc": "3.3.14",
         "typescript": "6.0.3"
       }
+    },
+    "next": {
+      "version": "1.0.0",
+      "minimums": {
+        "next": "16.4.6",
+        "react": "19.3.1",
+        "typed-css-modules": "0.9.1",
+        "typescript": "7.0.2"
+      }
     }
   }
 }
