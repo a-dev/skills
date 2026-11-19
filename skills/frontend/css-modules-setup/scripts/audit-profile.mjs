@@ -8,7 +8,8 @@ import {
   resolveContract,
   validateInput,
 } from "./contract.mjs";
-import { VITE_CONFIG_NAMES, finding, verifyCommandFor } from "./audit-shared.mjs";
+import { APP_CONFIG_NAMES } from "./adapters.mjs";
+import { finding, verifyCommandFor } from "./audit-shared.mjs";
 
 const VERSION_CONTRACT = JSON.parse(
   await readFile(new URL("../versions.json", import.meta.url), "utf8"),
@@ -33,14 +34,14 @@ async function missingProfileFindings(root, profilePath) {
   ];
 
   const candidateConfigs = await walk(root, (filePath) =>
-    VITE_CONFIG_NAMES.includes(path.basename(filePath)),
+    APP_CONFIG_NAMES.has(path.basename(filePath)),
   );
   if (candidateConfigs.length > 1) {
     findings.push(
       finding(
         "project.app-root",
         "ambiguous",
-        `Profile is required to select one of ${candidateConfigs.length} Vite applications`,
+        `Profile is required to select one of ${candidateConfigs.length} applications`,
         undefined,
         candidateConfigs.map((file) => path.relative(root, path.dirname(file))),
       ),

@@ -26,6 +26,10 @@ This release is the first versioned contract. A move from an unversioned or `0.x
 
 The expected diff touches only the profile, the bundled harness files, the selected CSS package scripts and dependencies, and the configuration that the selected adapter needs. Aliases, layers, shared boundaries, admission rules, and accepted exceptions stay when they are still compatible.
 
+### Astro adapter 1.0.0
+
+This release adds the `astro@1` preset. It uses methodology 1.0.0 and schema 1, so a Vite + React profile needs no change. A legacy profile with `adapter.name: "astro"` migrates to `astro@1`.
+
 ## Migration boundary
 
 The audit only reports version drift. It does not rewrite the profile, the configuration, or the source.

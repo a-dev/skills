@@ -20,6 +20,7 @@ import {
   validateProfile,
   walk,
 } from "./lib.mjs";
+import { APP_CONFIG_NAMES } from "./adapters.mjs";
 
 export const COMPACT_FORMAT = "css-modules-compact";
 export const COMPACT_SCHEMA_VERSION = 1;
@@ -590,15 +591,9 @@ export async function discoverProjectFacts(root) {
       packageManager = resolvedManagers[0].manager;
     }
   }
-  const viteNames = new Set([
-    "vite.config.ts",
-    "vite.config.mts",
-    "vite.config.js",
-    "vite.config.mjs",
-    "vite.config.cjs",
-    "vite.config.cts",
-  ]);
-  const configs = await walk(resolvedRoot, (filePath) => viteNames.has(path.basename(filePath)));
+  const configs = await walk(resolvedRoot, (filePath) =>
+    APP_CONFIG_NAMES.has(path.basename(filePath)),
+  );
   const appRoots = [
     ...new Set(
       configs.map((filePath) => path.relative(resolvedRoot, path.dirname(filePath)) || "."),
@@ -651,7 +646,22 @@ function differsFrom(value, expected) {
   return value !== undefined && !same(value, expected);
 }
 
-export function compactFromLegacy(legacy, { preset = "vite-react@1" } = {}) {
+// The preset whose adapter name and major version match the legacy profile.
+function presetNameFor(adapter) {
+  const major = adapter?.version?.split(".")[0];
+  return (
+    Object.keys(PRESETS).find((name) => {
+      const candidate = PRESETS[name].adapter;
+      return (
+        candidate !== undefined &&
+        candidate.name === adapter?.name &&
+        candidate.version.split(".")[0] === major
+      );
+    }) ?? "vite-react@1"
+  );
+}
+
+export function compactFromLegacy(legacy, { preset = presetNameFor(legacy.adapter) } = {}) {
   const presetData = PRESETS[preset];
   if (!presetData) throw new Error(`Unknown CSS Modules preset ${preset}`);
   if (legacy.methodologyVersion !== presetData.methodologyVersion) {
@@ -766,7 +776,7 @@ function diffValues(left, right, field = "", output = []) {
 
 export function planLegacyToCompact(
   legacy,
-  { discoveredFacts = {}, preset = "vite-react@1" } = {},
+  { discoveredFacts = {}, preset = presetNameFor(legacy.adapter) } = {},
 ) {
   const errors = [];
   let candidate;

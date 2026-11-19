@@ -21,6 +21,15 @@
         "vite-css-modules": "1.16.0",
         "react": "19.2.7"
       }
+    },
+    "astro": {
+      "version": "1.0.0",
+      "minimums": {
+        "astro": "7.4.13",
+        "vite-css-modules": "1.16.0",
+        "@astrojs/check": "0.9.12",
+        "typescript": "6.0.3"
+      }
     }
   }
 }

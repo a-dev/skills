@@ -267,7 +267,7 @@ function importedNamedBindings(tokens, moduleName, importedName) {
   return bindings;
 }
 
-function findExportedConfig(tokens) {
+function findExportedConfig(tokens, defineConfigModule) {
   const exportIndex = tokens.findIndex(
     ({ value }, index) => value === "export" && tokens[index + 1]?.value === "default",
   );
@@ -287,7 +287,7 @@ function findExportedConfig(tokens) {
           };
   }
 
-  const defineConfigBindings = importedNamedBindings(tokens, "vite", "defineConfig");
+  const defineConfigBindings = importedNamedBindings(tokens, defineConfigModule, "defineConfig");
   if (
     tokens[start]?.type === "identifier" &&
     defineConfigBindings.has(tokens[start].value) &&
@@ -346,30 +346,58 @@ function findCall(tokens, start, end) {
   return close === end - 1 ? { open, close } : null;
 }
 
-export function analyzeViteConfig(source, verifyCommand = "npm run css:verify") {
+function notVerifiable(reason, verifyCommand) {
+  return {
+    status: "not-verifiable",
+    reason,
+    verifyCommand,
+    patch: "not-verifiable",
+    sourceTypes: "not-verifiable",
+    classes: "not-verifiable",
+  };
+}
+
+// viteKey names the property that holds Vite options inside a framework
+// config, as Astro's `vite` does. Without it the exported object is the Vite
+// config itself.
+export function analyzeViteConfig(
+  source,
+  verifyCommand = "npm run css:verify",
+  { defineConfigModule = "vite", viteKey } = {},
+) {
   const tokens = tokenizeJavaScript(source);
-  const exported = findExportedConfig(tokens);
+  const exported = findExportedConfig(tokens, defineConfigModule);
   if (exported.status !== "supported") {
-    return {
-      status: "not-verifiable",
-      reason: exported.reason,
-      verifyCommand,
-      patch: "not-verifiable",
-      sourceTypes: "not-verifiable",
-      classes: "not-verifiable",
-    };
+    return notVerifiable(exported.reason, verifyCommand);
   }
 
-  const config = objectProperties(tokens, exported.start, exported.end);
-  if (!config || config.unsupported || config.hasSpread) {
-    return {
-      status: "not-verifiable",
-      reason: "exported Vite config contains a spread or unsupported property syntax",
+  const exportedConfig = objectProperties(tokens, exported.start, exported.end);
+  if (!exportedConfig || exportedConfig.unsupported || exportedConfig.hasSpread) {
+    return notVerifiable(
+      "exported Vite config contains a spread or unsupported property syntax",
       verifyCommand,
-      patch: "not-verifiable",
-      sourceTypes: "not-verifiable",
-      classes: "not-verifiable",
-    };
+    );
+  }
+  let config = exportedConfig;
+  if (viteKey) {
+    const nested = propertyValue(exportedConfig, viteKey);
+    if (!nested) {
+      return {
+        status: "supported",
+        reason: `exported config has no ${viteKey} options`,
+        verifyCommand,
+        patch: "missing",
+        sourceTypes: "missing",
+        classes: "missing",
+      };
+    }
+    config = objectProperties(tokens, nested.start, nested.end);
+    if (!config || config.unsupported || config.hasSpread) {
+      return notVerifiable(
+        `exported ${viteKey} options are dynamic or contain a spread`,
+        verifyCommand,
+      );
+    }
   }
 
   const css = propertyValue(config, "css");

@@ -48,6 +48,7 @@ const SUPPORTED_ADAPTERS = new Map(
   ]),
 );
 export const SCRIPT_ROOT_FILES = [
+  "adapters.mjs",
   "audit.mjs",
   "audit-shared.mjs",
   "audit-profile.mjs",

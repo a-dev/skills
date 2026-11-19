@@ -15,18 +15,14 @@ import {
 import { validateInput } from "./contract.mjs";
 import { analyzeCiOrder } from "./ci-analysis.mjs";
 import { analyzeViteConfig } from "./vite-analysis.mjs";
-import {
-  VITE_CONFIG_NAMES,
-  buildCheckCommandFor,
-  finding,
-  readText,
-  verifyCommandFor,
-} from "./audit-shared.mjs";
+import { BUILD_ADAPTERS } from "./adapters.mjs";
+import { buildCheckCommandFor, finding, readText, verifyCommandFor } from "./audit-shared.mjs";
 import { auditProfileContract, auditVersions } from "./audit-profile.mjs";
 import {
   auditAliases,
   auditGlobalImport,
   auditGlobalLayerOrder,
+  auditInlineLayerOrder,
   auditModuleLayers,
   auditRequiredPaths,
   auditSharedExports,
@@ -118,8 +114,8 @@ async function auditAppRoot({ root, profile }) {
   };
 }
 
-function viteConfigFindings(viteText, profile) {
-  const config = analyzeViteConfig(viteText, buildCheckCommandFor(profile));
+function viteConfigFindings(configText, profile, adapter) {
+  const config = analyzeViteConfig(configText, buildCheckCommandFor(profile), adapter);
   const configFinding = (id, status, alignedDetail, missingDetail) =>
     status === "aligned"
       ? finding(id, status, alignedDetail)
@@ -155,16 +151,19 @@ function viteConfigFindings(viteText, profile) {
   ];
 }
 
-const MISSING_VITE_CONFIG_FINDINGS = [
-  ["vite.patch-css-modules", "patchCssModules cannot be present without a Vite config"],
-  ["vite.source-types", "Source type generation cannot be present without a Vite config"],
-  ["vite.class-exports", "Class export behavior cannot be present without a Vite config"],
-];
+function missingConfigFindings(label) {
+  return [
+    ["vite.patch-css-modules", `patchCssModules cannot be present without a ${label} config`],
+    ["vite.source-types", `Source type generation cannot be present without a ${label} config`],
+    ["vite.class-exports", `Class export behavior cannot be present without a ${label} config`],
+  ].map(([id, detail]) => finding(id, "missing", detail));
+}
 
-// Only the vite-react adapter has a static build check; other adapters defer
-// to their own verifier. Returns the Vite configs for the alias phase.
+// Adapters without a registered build config defer to their own verifier.
+// Returns the build configs for the alias phase.
 async function auditBuildConfig({ root, profile, appRoot }) {
-  if (profile.adapter.name !== "vite-react") {
+  const adapter = BUILD_ADAPTERS[profile.adapter.name];
+  if (!adapter) {
     return {
       findings: [
         finding(
@@ -176,45 +175,45 @@ async function auditBuildConfig({ root, profile, appRoot }) {
           buildCheckCommandFor(profile),
         ),
       ],
-      viteConfigs: [],
+      buildConfigs: [],
     };
   }
 
-  const viteConfigs = [];
-  for (const name of VITE_CONFIG_NAMES) {
+  const buildConfigs = [];
+  for (const name of adapter.configNames) {
     const candidate = path.join(appRoot, name);
     if (await exists(candidate)) {
-      viteConfigs.push(candidate);
+      buildConfigs.push(candidate);
     }
   }
 
-  if (viteConfigs.length === 0) {
+  if (buildConfigs.length === 0) {
     return {
       findings: [
-        finding("vite.config", "missing", "No Vite config found"),
-        ...MISSING_VITE_CONFIG_FINDINGS.map(([id, detail]) => finding(id, "missing", detail)),
+        finding(adapter.configId, "missing", `No ${adapter.label} config found`),
+        ...missingConfigFindings(adapter.label),
       ],
-      viteConfigs,
+      buildConfigs,
     };
   }
-  if (viteConfigs.length > 1) {
+  if (buildConfigs.length > 1) {
     return {
       findings: [
         finding(
-          "vite.config",
+          adapter.configId,
           "ambiguous",
-          `Multiple Vite configs found: ${viteConfigs.map((file) => path.basename(file)).join(", ")}`,
+          `Multiple ${adapter.label} configs found: ${buildConfigs.map((file) => path.basename(file)).join(", ")}`,
         ),
       ],
-      viteConfigs,
+      buildConfigs,
     };
   }
   return {
     findings: [
-      finding("vite.config", "aligned", path.relative(root, viteConfigs[0])),
-      ...viteConfigFindings(await readText(viteConfigs[0]), profile),
+      finding(adapter.configId, "aligned", path.relative(root, buildConfigs[0])),
+      ...viteConfigFindings(await readText(buildConfigs[0]), profile, adapter),
     ],
-    viteConfigs,
+    buildConfigs,
   };
 }
 
@@ -365,10 +364,11 @@ const AUDIT_PHASES = [
   auditProfileContract, // adds inputProfile, resolved, profile
   auditVersions,
   auditAppRoot, // adds appRoot
-  auditBuildConfig, // adds viteConfigs
+  auditBuildConfig, // adds buildConfigs
   auditRequiredPaths,
   loadGlobalStylesheet, // adds globalPath, globalExists, globalCss
   auditGlobalLayerOrder,
+  auditInlineLayerOrder,
   auditModuleLayers,
   auditSharedExports,
   auditAliases,
@@ -400,6 +400,7 @@ function isBlockingFinding({ id, status }) {
     id === "profile.methodology-version" ||
     id === "profile.schema-version" ||
     id === "layers.order" ||
+    id === "astro.inline-layer-order" ||
     id.startsWith("layers.module.") ||
     id.startsWith("layers.ownership.") ||
     id === "styles.global-import" ||

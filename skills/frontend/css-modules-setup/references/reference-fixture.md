@@ -1,5 +1,7 @@
 # Disposable Vite + React reference fixture
 
+For the Astro fixture in `fixtures/astro/`, read `adapters/astro.md`.
+
 Read this reference in two cases: `verify` cannot use an existing CSS fixture in the project, or you change the setup templates, the audit, the adapter, or the runtime claims in this skill.
 
 The bundled fixture is in `fixtures/vite-react/`. Verification copies it to a temporary directory before Vite generates declarations. Thus the canonical fixture and the target project do not change.

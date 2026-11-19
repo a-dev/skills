@@ -3,9 +3,21 @@ import path from "node:path";
 import { escapeRegExp, exists, resolveInside, walk } from "./lib.mjs";
 import { resolveLayerOwner } from "./contract.mjs";
 import { analyzeLayerOrder } from "./layer-analysis.mjs";
+import { BUILD_ADAPTERS } from "./adapters.mjs";
 import { buildCheckCommandFor, finding, readText, verifyCommandFor } from "./audit-shared.mjs";
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", ".cts", ".cjs"]);
+// .astro frontmatter imports the global stylesheet in Astro layouts.
+const SOURCE_EXTENSIONS = new Set([
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mts",
+  ".mjs",
+  ".cts",
+  ".cjs",
+  ".astro",
+]);
 
 function sameArray(left, right) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
@@ -188,13 +200,13 @@ export async function auditSharedExports({ root, profile }) {
   return { findings };
 }
 
-async function collectStaticConfigText(root, appRoot, viteConfigs) {
+async function collectStaticConfigText(root, appRoot, buildConfigs) {
   const candidates = [
     path.join(root, "package.json"),
     path.join(root, "tsconfig.json"),
     path.join(appRoot, "package.json"),
     path.join(appRoot, "tsconfig.json"),
-    ...viteConfigs,
+    ...buildConfigs,
   ];
 
   const texts = [];
@@ -207,8 +219,8 @@ async function collectStaticConfigText(root, appRoot, viteConfigs) {
   return texts.join("\n");
 }
 
-export async function auditAliases({ root, profile, appRoot, viteConfigs }) {
-  const staticConfigText = await collectStaticConfigText(root, appRoot, viteConfigs);
+export async function auditAliases({ root, profile, appRoot, buildConfigs }) {
+  const staticConfigText = await collectStaticConfigText(root, appRoot, buildConfigs);
   const verifyCommand = buildCheckCommandFor(profile);
   const findings = [
     ["alias.bare", profile.alias.bare],
@@ -270,6 +282,57 @@ export async function auditGlobalImport({ root, profile, appRoot, globalPath }) 
             "Global stylesheet must be imported exactly once",
             1,
             globalImportCount,
+          ),
+    ],
+  };
+}
+
+const INLINE_STYLE = /<style\s+is:inline\s*>([\s\S]*?)<\/style>/g;
+const LAYER_STATEMENT = /@layer\s+([^;{]+);/;
+
+export async function auditInlineLayerOrder({ root, profile, appRoot }) {
+  if (!BUILD_ADAPTERS[profile.adapter.name]?.inlineLayerOrder) return { findings: [] };
+  const expected = profile.layers.order;
+  const statements = [];
+  for (const file of await walk(appRoot, (filePath) => filePath.endsWith(".astro"))) {
+    for (const [, body] of (await readText(file)).matchAll(INLINE_STYLE)) {
+      const statement = body.match(LAYER_STATEMENT);
+      if (!statement) continue;
+      statements.push({
+        file: path.relative(root, file),
+        order: statement[1].split(",").map((name) => name.trim()),
+      });
+    }
+  }
+  const aligned = statements.filter(({ order }) => order.join() === expected.join());
+  if (aligned.length > 0) {
+    return {
+      findings: [
+        finding(
+          "astro.inline-layer-order",
+          "aligned",
+          aligned.map(({ file }) => file).join(", "),
+          expected,
+          expected,
+        ),
+      ],
+    };
+  }
+  return {
+    findings: [
+      statements.length > 0
+        ? finding(
+            "astro.inline-layer-order",
+            "drifted",
+            `Inline layer order in ${statements[0].file} differs from the profile`,
+            expected,
+            statements[0].order,
+          )
+        : finding(
+            "astro.inline-layer-order",
+            "missing",
+            "No layout declares the layer order in a <style is:inline> block; Astro emits CSS in import order",
+            expected,
           ),
     ],
   };

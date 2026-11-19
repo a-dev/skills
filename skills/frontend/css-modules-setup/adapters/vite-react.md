@@ -1,10 +1,10 @@
 # Vite + React reference adapter
 
-This adapter is the only stack adapter that has declaration, build, contract, and real-browser fixtures. `../versions.json` records its version and the oldest dependency versions that it was tested against.
+This adapter is the reference stack adapter. It has declaration, build, contract, and real-browser fixtures. `../versions.json` records its version and the oldest dependency versions that it was tested against.
 
 The compact authoring preset is `vite-react@1`. It resolves to the tested Vite + React adapter version `1.0.0`, the baseline layers `reset, base, atoms, ui`, and the default helpers `cx` and `cssVars`. The reference fixture and the browser tests cover the Vite development server and a production preview built from the same configuration. Other stacks need their own adapter and equivalent evidence.
 
-Read this adapter only for a Vite + React target. Do not call another framework supported until it has its own adapter and equivalent fixtures.
+Read this adapter only for a Vite + React target. For Astro, read `astro.md`. Do not call another framework supported until it has its own adapter and equivalent fixtures.
 
 ## Dependencies
 
