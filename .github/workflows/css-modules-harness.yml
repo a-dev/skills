@@ -33,7 +33,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            skills/frontend/css-modules-setup/fixtures/astro/package-lock.json
+            skills/frontend/css-modules-setup/fixtures/vite-vue/package-lock.json
+            skills/frontend/css-modules-setup/fixtures/nuxt/package-lock.json
       - run: npm ci
+      - name: Install Astro, Vite + Vue, and Nuxt fixture dependencies
+        run: npm run css:astro:install && npm run css:vue:install && npm run css:nuxt:install
       - run: npx playwright install --with-deps chromium
       - name: Development and production cascade, composition, theme, state, and accessibility fixtures
         run: npm run css:browser

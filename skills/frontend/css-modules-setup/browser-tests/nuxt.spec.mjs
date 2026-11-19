@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+
+import { requireFixtureModules } from "./fixture-modules.mjs";
 
 const SKILL_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const FIXTURE_ROOT = path.join(SKILL_ROOT, "fixtures", "nuxt");
@@ -100,7 +101,7 @@ async function startNuxt({ mode, port, importGlobalInComponent = false }) {
   };
 }
 
-test.skip(!existsSync(FIXTURE_MODULES), "run npm run css:nuxt:install first");
+requireFixtureModules(FIXTURE_MODULES, "css:nuxt:install");
 
 for (const [mode, port] of [
   ["development", 4501],
