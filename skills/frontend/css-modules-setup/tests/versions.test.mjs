@@ -88,21 +88,26 @@ test("the published schema requires every conditional field the validator enforc
   );
 });
 
-test("the Astro adapter's minimums match the Astro fixture's pinned dependencies", async () => {
-  const versions = await json("../versions.json");
-  const presets = await json("../assets/css-modules.presets.json");
-  const fixture = await json("../fixtures/astro/package.json");
-  const profile = await json("../fixtures/astro/.agents/css-modules.json");
+for (const [adapter, label] of [
+  ["astro", "Astro"],
+  ["vite-vue", "Vite + Vue"],
+]) {
+  test(`the ${label} adapter's minimums match the ${label} fixture's pinned dependencies`, async () => {
+    const versions = await json("../versions.json");
+    const presets = await json("../assets/css-modules.presets.json");
+    const fixture = await json(`../fixtures/${adapter}/package.json`);
+    const profile = await json(`../fixtures/${adapter}/.agents/css-modules.json`);
 
-  assert.deepEqual(presets[profile.preset].adapter, {
-    name: "astro",
-    version: versions.adapters.astro.version,
+    assert.deepEqual(presets[profile.preset].adapter, {
+      name: adapter,
+      version: versions.adapters[adapter].version,
+    });
+    for (const [dependency, minimum] of Object.entries(versions.adapters[adapter].minimums)) {
+      assert.ok(fixture.devDependencies[dependency], `missing pinned ${dependency}`);
+      assert.ok(
+        atLeast(fixture.devDependencies[dependency], minimum),
+        `${dependency} is below ${minimum}`,
+      );
+    }
   });
-  for (const [dependency, minimum] of Object.entries(versions.adapters.astro.minimums)) {
-    assert.ok(fixture.devDependencies[dependency], `missing pinned ${dependency}`);
-    assert.ok(
-      atLeast(fixture.devDependencies[dependency], minimum),
-      `${dependency} is below ${minimum}`,
-    );
-  }
-});
+}

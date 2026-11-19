@@ -5,6 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { BUILD_ADAPTERS } from "./adapters.mjs";
 import { auditProject } from "./audit.mjs";
 import {
   COMPACT_SCHEMA_REF,
@@ -673,6 +674,7 @@ async function renderBaseline(profile, inputs) {
   const commonVariables = {
     CLASS_HELPER: profile.helpers.classNames,
     CSS_VARIABLE_HELPER: profile.helpers.cssVariables,
+    STYLE_TYPES_MODULE: BUILD_ADAPTERS[profile.adapter.name]?.styleTypesModule ?? "react",
   };
   const globalTemplate = await readTemplate("global.css.template");
   files.push({

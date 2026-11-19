@@ -1,8 +1,10 @@
-This repository contains Agent Skills plus executable harness artifacts. `package.json` runs the audit/setup/evaluation tests, disposable Vite + React and Astro build fixtures, and Playwright browser checks; there is no production application.
+This repository contains Agent Skills plus executable harness artifacts. `package.json` runs the audit/setup/evaluation tests, disposable Vite + React, Astro, and Vite + Vue build fixtures, and Playwright browser checks; there is no production application.
 
 `skills/frontend/css-modules/SKILL.md` - per-edit CSS Modules conventions; model-invocable while styling.
 `skills/frontend/css-modules-setup/SKILL.md` - explicitly invoked one-time bootstrap + alignment audit (`disable-model-invocation: true`; host command behavior varies).
 
 The Astro fixture has its own `package.json` and lockfile, because `@astrojs/check` does not accept the root TypeScript 7. Install it with `npm run css:astro:install` before `css:browser`.
+
+The Vite + Vue fixture has its own `package.json` and lockfile for the same reason: `vue-tsc` does not run with TypeScript 7. Install it with `npm run css:vue:install` before `css:browser`.
 
 The canonical project-profile schema, version contract, stack/host adapters, templates, audit/setup/source-check scripts, evaluations, and fixtures live under `skills/frontend/css-modules-setup/`. Keep executable claims in the Markdown synchronized with those artifacts.

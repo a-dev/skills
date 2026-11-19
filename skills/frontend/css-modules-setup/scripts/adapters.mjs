@@ -21,12 +21,24 @@ export const ASTRO_CONFIG_NAMES = [
 // reads one level deeper there. Astro also bundles page CSS in import order,
 // so a page that imports a module before its layout emits that module's layer
 // first; inlineLayerOrder requires an inline layer statement in a layout head.
+// styleTypesModule names the package whose CSSProperties type the cssVars
+// helper returns. Vue SFC `<style module>` blocks get no generated declarations
+// and bypass the module audits, so forbidStyleModuleBlocks rejects them.
 export const BUILD_ADAPTERS = {
   "vite-react": {
     label: "Vite",
     configId: "vite.config",
     configNames: VITE_CONFIG_NAMES,
     defineConfigModule: "vite",
+    styleTypesModule: "react",
+  },
+  "vite-vue": {
+    label: "Vite",
+    configId: "vite.config",
+    configNames: VITE_CONFIG_NAMES,
+    defineConfigModule: "vite",
+    styleTypesModule: "vue",
+    forbidStyleModuleBlocks: true,
   },
   astro: {
     label: "Astro",
@@ -35,6 +47,7 @@ export const BUILD_ADAPTERS = {
     defineConfigModule: "astro/config",
     viteKey: "vite",
     inlineLayerOrder: true,
+    styleTypesModule: "react",
   },
 };
 

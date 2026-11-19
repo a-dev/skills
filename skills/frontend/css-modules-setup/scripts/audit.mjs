@@ -26,6 +26,7 @@ import {
   auditModuleLayers,
   auditRequiredPaths,
   auditSharedExports,
+  auditVueStyleModules,
   loadGlobalStylesheet,
 } from "./audit-styles.mjs";
 import { auditColorTokens } from "./audit-colors.mjs";
@@ -369,6 +370,7 @@ const AUDIT_PHASES = [
   loadGlobalStylesheet, // adds globalPath, globalExists, globalCss
   auditGlobalLayerOrder,
   auditInlineLayerOrder,
+  auditVueStyleModules,
   auditModuleLayers,
   auditSharedExports,
   auditAliases,
@@ -401,6 +403,7 @@ function isBlockingFinding({ id, status }) {
     id === "profile.schema-version" ||
     id === "layers.order" ||
     id === "astro.inline-layer-order" ||
+    id === "vue.style-module" ||
     id.startsWith("layers.module.") ||
     id.startsWith("layers.ownership.") ||
     id === "styles.global-import" ||

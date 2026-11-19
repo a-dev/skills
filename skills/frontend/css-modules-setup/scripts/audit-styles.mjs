@@ -6,7 +6,7 @@ import { analyzeLayerOrder } from "./layer-analysis.mjs";
 import { BUILD_ADAPTERS } from "./adapters.mjs";
 import { buildCheckCommandFor, finding, readText, verifyCommandFor } from "./audit-shared.mjs";
 
-// .astro frontmatter imports the global stylesheet in Astro layouts.
+// .astro frontmatter and .vue <script> blocks can import the global stylesheet.
 const SOURCE_EXTENSIONS = new Set([
   ".ts",
   ".tsx",
@@ -17,6 +17,7 @@ const SOURCE_EXTENSIONS = new Set([
   ".cts",
   ".cjs",
   ".astro",
+  ".vue",
 ]);
 
 function sameArray(left, right) {
@@ -333,6 +334,31 @@ export async function auditInlineLayerOrder({ root, profile, appRoot }) {
             "missing",
             "No layout declares the layer order in a <style is:inline> block; Astro emits CSS in import order",
             expected,
+          ),
+    ],
+  };
+}
+
+// Matches a <style> tag that carries a bare or named `module` attribute.
+const STYLE_MODULE_BLOCK = /<style\b(?=[^>]*\smodule(?=[\s=>]))[^>]*>/g;
+
+export async function auditVueStyleModules({ root, profile, appRoot }) {
+  if (!BUILD_ADAPTERS[profile.adapter.name]?.forbidStyleModuleBlocks) return { findings: [] };
+  const offenders = [];
+  for (const file of await walk(appRoot, (filePath) => filePath.endsWith(".vue"))) {
+    if ((await readText(file)).match(STYLE_MODULE_BLOCK)) offenders.push(path.relative(root, file));
+  }
+  return {
+    findings: [
+      offenders.length === 0
+        ? finding("vue.style-module", "aligned", "No <style module> blocks in .vue files")
+        : finding(
+            "vue.style-module",
+            "drifted",
+            "Move <style module> blocks into .module.css files imported in <script setup>; " +
+              "inline modules get no generated declarations and skip the layer audits",
+            [],
+            offenders,
           ),
     ],
   };

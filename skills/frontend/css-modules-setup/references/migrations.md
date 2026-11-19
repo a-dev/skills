@@ -30,6 +30,10 @@ The expected diff touches only the profile, the bundled harness files, the selec
 
 This release adds the `astro@1` preset. It uses methodology 1.0.0 and schema 1, so a Vite + React profile needs no change. A legacy profile with `adapter.name: "astro"` migrates to `astro@1`.
 
+### Vite + Vue adapter 1.0.0
+
+This release adds the `vite-vue@1` preset. It uses methodology 1.0.0 and schema 1, so other profiles need no change. A legacy profile with `adapter.name: "vite-vue"` migrates to `vite-vue@1`. The audit adds the blocking `vue.style-module` finding for this adapter only.
+
 ## Migration boundary
 
 The audit only reports version drift. It does not rewrite the profile, the configuration, or the source.
