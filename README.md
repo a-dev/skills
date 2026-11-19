@@ -42,11 +42,29 @@ The schemas define the profile structure for editor validation and autocomplete.
 
 `audit` and `verify` do not write the profile or the schemas.
 
-[`adapters/hosts.md`](skills/frontend/css-modules-setup/adapters/hosts.md) lists where each host keeps its skills, for the [`skills` CLI](https://github.com/vercel-labs/skills). It also covers catalog verification, the shadow-copy rules, and the discovery check. That check rejects a copy when the copy drifts or shadows another install.
+[`adapters/hosts.md`](skills/frontend/css-modules-setup/adapters/hosts.md) lists where each host keeps its skills, for the [`skills` CLI](https://www.skills.sh/). It also covers catalog verification, the shadow-copy rules, and the discovery check. That check rejects a copy when the copy drifts or shadows another install.
 
 ## Frontend CSS Modules harness
 
-Vite plus React (TanStack Start included) is the only stack with a [tested adapter](skills/frontend/css-modules-setup/adapters/vite-react.md). The methodology itself is portable. The adapter uses the Vite plugin `patchCssModules` to generate declarations. A bundler other than Vite, such as Next.js, needs a separate adapter with declaration, contract, build, and browser fixtures.
+The methodology is portable. Each stack adapter connects it to one framework and has its own declaration, build, contract, and browser fixtures. The browser tests run each fixture in the development server and in a production build.
+
+| Adapter                                                                  | Preset         | Scope                                                      | Declarations                           |
+| ------------------------------------------------------------------------ | -------------- | ---------------------------------------------------------- | -------------------------------------- |
+| [Vite + React](skills/frontend/css-modules-setup/adapters/vite-react.md) | `vite-react@1` | reference adapter; TanStack Start included                 | `vite-css-modules` (`patchCssModules`) |
+| [Astro](skills/frontend/css-modules-setup/adapters/astro.md)             | `astro@1`      | static `.astro` pages; no framework islands                | `vite-css-modules` (`patchCssModules`) |
+| [Vite + Vue](skills/frontend/css-modules-setup/adapters/vite-vue.md)     | `vite-vue@1`   | Vue 3 single-page app with `<script setup lang="ts">`      | `vite-css-modules` (`patchCssModules`) |
+| [Nuxt](skills/frontend/css-modules-setup/adapters/nuxt.md)               | `nuxt@1`       | Nuxt 4 with the `app/` directory and server-side rendering | `vite-css-modules` (`patchCssModules`) |
+| [Next.js](skills/frontend/css-modules-setup/adapters/next.md)            | `next@1`       | Next.js 16 with the App Router and Turbopack               | `typed-css-modules`                    |
+
+All adapters use the same baseline layers (`reset, base, atoms, ui`) and the same default helpers (`cx` and `cssVars`). Each adapter file lists what it does not cover, for example monorepos.
+
+Some differences between adapters:
+
+- **Next.js** writes local class names in camelCase, because Turbopack does not convert kebab-case keys. All other adapters write kebab-case classes.
+- **Astro, Vue, and Nuxt**: the lint rules read script files only. Class access in `.astro` and `.vue` templates gets no lint coverage. For Vue and Nuxt, the typecheck still rejects an unknown class key.
+- **Astro, Vue, and Nuxt**: the type checkers (`@astrojs/check` and `vue-tsc`) do not run with TypeScript 7 yet. Use TypeScript 6 for these projects.
+
+[`versions.json`](skills/frontend/css-modules-setup/versions.json) records each adapter version and the dependency versions that its fixture was tested against. Another stack needs its own adapter and equivalent fixtures before the skills support it.
 
 ### Adoption flow
 
@@ -140,6 +158,7 @@ For faster, narrower runs, use `css:check`, `css:oxlint`, `css:audit-fixture`, `
 The fixtures cover:
 
 - npm, pnpm, Yarn, and Bun
+- the Vite + React, Astro, Vite + Vue, Nuxt, and Next.js adapters
 - Vite config variants, and layer maps that use the reference names or rename them
 - Codex and Claude Code discovery paths, duplicate installs, ownership, CI, and version drift
 - safe repeated setup
@@ -157,3 +176,23 @@ The behavioral evaluation files are in these locations:
 - grading from artifacts: `skills/frontend/css-modules-setup/scripts/grade-evaluation.mjs`
 
 Live comparison evidence is a separate workflow (Task 31) that needs explicit permission. It is still pending. CI never calls models.
+
+## Feedback and bugs
+
+Your feedback helps. Please [open an issue](https://github.com/a-dev/skills/issues) when:
+
+- a skill does something wrong or ignores the project profile
+- the audit or the setup planner reports a wrong result
+- an adapter does not work with your stack or your dependency versions
+- you want an adapter for a different stack
+- the documentation is unclear
+
+For a bug, include the skill name, the host (for example Codex or Claude Code), the adapter, and the output of the audit:
+
+```sh
+node skills/frontend/css-modules-setup/scripts/audit.mjs \
+  --root /path/to/project \
+  --format json
+```
+
+Remove private paths or code from the output before you post it.
