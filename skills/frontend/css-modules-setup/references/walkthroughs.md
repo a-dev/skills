@@ -1,21 +1,21 @@
 # Setup walkthroughs
 
-Load this reference for a worked example of a first compact setup, admitting the first shared module, or migrating a legacy profile.
+Read this reference for worked examples: a first compact setup, the admission of the first shared module, and the migration of a legacy profile.
 
-Inspect, review, apply, then verify. Complete package installation and Vite, TypeScript, package, and CI integration yourself; the planner does not install packages or merge existing integration files.
+Inspect, review, apply, and then verify. Install the packages yourself, and do the Vite, TypeScript, package, and CI integration yourself. The planner does not install packages, and it does not merge existing integration files.
 
 ## Minimal compact start
 
-1. Put the versioned compact example in `compact-profile.json` inside the project root (`--profile-source` resolves inside `--root`), then inspect:
+1. Put the versioned compact example in `compact-profile.json` in the project root. (`--profile-source` resolves inside `--root`.) Then inspect the project:
 
    ```sh
    node <css-modules-setup-skill>/scripts/audit.mjs \
      --root <project-root> --format human --check
    ```
 
-2. Review the no-write plan. For a new Vite + React target, use `bootstrap` with `--profile-source compact-profile.json`. With `sharedApi.modules` omitted and `colors: false`, it needs no template values and creates helpers, a usable empty barrel, global layer setup, and verification configuration without a placeholder class.
+2. Review the plan. The plan does not write. For a new Vite + React target, use `bootstrap` with `--profile-source compact-profile.json`. If the profile has no `sharedApi.modules` and has `colors: false`, bootstrap needs no template values. It creates the helpers, a usable empty barrel, the global layer setup, and the verification configuration. It does not create a placeholder class.
 
-3. Apply only after reviewing the exact write set:
+3. Apply the plan only after you review the exact set of writes:
 
    ```sh
    node <css-modules-setup-skill>/scripts/setup.mjs bootstrap \
@@ -23,22 +23,28 @@ Inspect, review, apply, then verify. Complete package installation and Vite, Typ
      --format human --apply
    ```
 
-4. Complete the printed agent-owned Vite/TypeScript/package integration, then inspect the resolved result with `show-config`. Run the actual recorded generation/typecheck command, the bundled `check.mjs --run-declarations` when enforcement is enabled, the relevant build, and a final read-only audit. Generated declarations/maps are reported separately from authored edits.
+4. Do the Vite, TypeScript, and package integration steps that the plan prints for the agent. Then inspect the resolved result with `show-config`. Run these commands:
+   - the recorded generation and typecheck command
+   - the bundled `check.mjs --run-declarations`, when enforcement is enabled
+   - the related build
+   - a final read-only audit
+
+   Report generated declarations and maps separately from authored edits.
 
 ## Admit the first shared module later
 
-When project review identifies the first reusable style, add it in a scoped edit:
+When the project review finds the first reusable style, add it in a scoped edit:
 
-1. Add its `name`, optional `export`, CSS `path`, and resolved `layer` to `sharedApi.modules` in the authored compact profile (normally `.agents/css-modules.json`). Keep the selected `sharedApi.admissionRule`, such as `project-review`.
-2. Author the real `.module.css` file, publish it from the existing shared entry point, and update the intended consumer. Review these module, barrel, and consumer edits explicitly; `align` does not generate their contents.
-3. Run `align` to validate the updated profile and write set, then run the recorded `css:generate` and `css:types` commands, the relevant build, and the bundled source checker. The generated declaration exposes the ordinary public classes when `publicClasses` is omitted.
-4. Add `publicClasses` only when the project wants a frozen API. The checker then rejects both an authored class not on the list and a listed class removed from the module with `css-modules/shared-public-class`.
+1. Add its `name`, the optional `export`, the CSS `path`, and the resolved `layer` to `sharedApi.modules` in the authored compact profile. This profile is usually `.agents/css-modules.json`. Keep the selected `sharedApi.admissionRule`, for example `project-review`.
+2. Write the real `.module.css` file. Export it from the existing shared entry point, and update the intended consumer. Review the module, barrel, and consumer edits explicitly. `align` does not generate their content.
+3. Run `align` to validate the updated profile and the set of writes. Then run the recorded `css:generate` and `css:types` commands, the related build, and the bundled source checker. If the profile has no `publicClasses`, the generated declaration exposes the ordinary public classes.
+4. Add `publicClasses` only when the project wants a frozen API. The checker then reports `css-modules/shared-public-class` in two cases: an authored class that is not on the list, and a listed class that the module no longer has.
 
 ## Advanced choices and migration
 
-Add `helpers`, `layers`, `sharedApi.modules`, `styles.entryPoint`, `styles.globalStylesheet`, `runtimeVerification`, `exceptions`, or `enforcement` only when the project needs them. An enabled `colors` object must name every palette/semantic file, theme owner, attribute, mode, and custom `modeMapping`; values are supplied through reviewed `--inputs` data. Set `lintEngine` only to override the discovered engine, for example `"oxlint"` in a project with no linter yet or in one that runs both linters.
+Add `helpers`, `layers`, `sharedApi.modules`, `styles.entryPoint`, `styles.globalStylesheet`, `runtimeVerification`, `exceptions`, or `enforcement` only when the project needs them. An enabled `colors` object must name every palette and semantic file, the theme owner, the attribute, the modes, and the custom `modeMapping`. The values come from reviewed `--inputs` data. Set `lintEngine` only to override the discovered engine. For example, set `"oxlint"` in a project that has no linter yet, or in a project that runs both linters.
 
-For an existing legacy profile, first inspect and review the migration candidate. Apply only this explicit command:
+For an existing legacy profile, first inspect and review the migration candidate. Then apply it only with this explicit command:
 
 ```sh
 node <css-modules-setup-skill>/scripts/setup.mjs migrate \
@@ -46,6 +52,6 @@ node <css-modules-setup-skill>/scripts/setup.mjs migrate \
   --format human --apply
 ```
 
-Read `references/migrations.md` for what the migration preserves, deletes, and blocks on.
+Read `references/migrations.md` to learn what the migration keeps, what it deletes, and what blocks it.
 
-Read `references/resolved-contract.md` for the complete field map, provenance labels, exact-one-owner rule, and static evidence limits. Read `adapters/vite-react.md` for the narrow integration steps required to make aliases, declaration generation, and production builds executable.
+Read `references/resolved-contract.md` for the complete field map, the provenance labels, the exact-one-owner rule, and the limits of static evidence. Read `adapters/vite-react.md` for the narrow integration steps that make aliases, declaration generation, and production builds executable.

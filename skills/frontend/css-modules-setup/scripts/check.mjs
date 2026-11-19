@@ -430,8 +430,6 @@ async function analyzeExportBindings(filePath, parse, memo = new Map(), visiting
             ? TYPE_ONLY_EXPORT
             : WRONG_EXPORT("a function or class"),
         );
-      } else if (declaration.type.startsWith("TS")) {
-        complete = complete;
       }
     }
 

@@ -59,7 +59,7 @@ async function scaffoldRunnableFixture(destination, entry) {
   packageJson.private ??= true;
   packageJson.type ??= "module";
   packageJson.scripts = {
-    ...(packageJson.scripts ?? {}),
+    ...packageJson.scripts,
     "css:generate": "vite-css-modules",
     "css:types": "tsc --noEmit",
     build: "vite build --config vite.config.mjs",

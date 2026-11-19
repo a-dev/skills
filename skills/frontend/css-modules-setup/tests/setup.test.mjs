@@ -762,8 +762,9 @@ test("a partial apply failure reports completed files and leaves unrelated files
       profileSource: "selected-profile.json",
       inputsPath: "setup-inputs.json",
     });
-    const [first, second] = plan.changes;
+    const [, second] = plan.changes;
     await write(root, second.path, "created after planning\n");
+    const beforeApply = await snapshot(root);
 
     await assert.rejects(async () => {
       try {
@@ -773,7 +774,7 @@ test("a partial apply failure reports completed files and leaves unrelated files
         throw error;
       }
     }, /Refusing to overwrite/);
-    assert.equal(await readFile(path.join(root, second.path), "utf8"), "created after planning\n");
+    assert.deepEqual(await snapshot(root), beforeApply);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -464,7 +464,7 @@ async function colorInputs(profile, inputs) {
     light: "light",
     dark: "dark",
     system: "light dark",
-    ...(profile.colorTokens.modeMapping ?? {}),
+    ...profile.colorTokens.modeMapping,
   };
   const supportedSchemes = new Set(["light", "dark", "light dark"]);
   const explicitModes = profile.colorTokens.modes.filter((mode) => mode !== "system");

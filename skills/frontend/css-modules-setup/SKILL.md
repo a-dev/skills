@@ -1,14 +1,14 @@
 ---
 name: css-modules-setup
-description: Audit, bootstrap, align, migrate, or verify the typed CSS Modules methodology in a project. Run it once when a project adopts the methodology, when audit reports a version mismatch, or to check that configuration still matches `.agents/css-modules.json`.
+description: Audit, bootstrap, align, migrate, or verify the typed CSS Modules methodology in a project. Run it once when a project adopts the methodology, when the audit reports a version mismatch, or to check that the configuration still matches `.agents/css-modules.json`.
 disable-model-invocation: true
 ---
 
 # Typed CSS Modules setup and alignment
 
-Invoke this skill manually to install or verify the configuration used by the model-invoked `css-modules` skill.
+Start this skill manually. It installs or verifies the configuration that the model-invoked `css-modules` skill uses.
 
-The Vite + React adapter is the tested reference. The shared API, layer topology, visual values, and CSS-specific verification commands belong to the project. Read `references/resolved-contract.md` for the legacy-to-resolved field map.
+The Vite + React adapter is the tested reference. The project owns the shared API, the layer topology, the visual values, and the CSS-specific verification commands. For the map from legacy fields to resolved fields, read `references/resolved-contract.md`.
 
 Use the compact, versioned format for new profiles:
 
@@ -25,26 +25,28 @@ Use the compact, versioned format for new profiles:
 }
 ```
 
-The preset derives the entry point, global stylesheet, `#styles/*` subpath, helpers, and baseline layers. It derives commands only from actual package scripts and package-manager metadata; absent commands stay absent. Advanced fields preserve custom topology, helper names, multiple color files and `modeMapping`, composition rules, documents, exceptions, and frozen classes. Legacy profiles remain supported and resolve to the same in-memory contract.
+The preset derives the entry point, the global stylesheet, the `#styles/*` subpath, the helpers, and the baseline layers. It derives commands only from the actual package scripts and the package-manager metadata. If a command does not exist, the preset does not add it.
+
+Advanced fields keep the custom parts of a project: custom topology, helper names, more than one color file and `modeMapping`, composition rules, documents, exceptions, and frozen classes. The scripts still support legacy profiles. A legacy profile resolves to the same in-memory contract as a compact profile.
 
 ## Choose a mode
 
-The plan reports mutation, compatibility, and verification status separately. A plan with no file actions may still be incompatible. Compatibility blockers prevent writes.
+The plan reports three statuses separately: mutation, compatibility, and verification. A plan with no file actions can still be incompatible. Compatibility blockers stop all writes.
 
-Every run starts with `audit`, then proceeds only into the mode the user requested.
+Every run starts with `audit`. Then it continues only into the mode that the user requested.
 
-| Mode          | Purpose                                            | Mutation contract                                                                                                           |
-| ------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `audit`       | discover the project and report alignment          | never writes                                                                                                                |
-| `bootstrap`   | create a selected baseline in an undecided project | writes after a plan is accepted                                                                                             |
-| `align`       | fill safe gaps around compatible choices           | preserves compatible alternatives                                                                                           |
-| `migrate`     | replace an incompatible convention                 | requires an explicit migration request                                                                                      |
-| `verify`      | run behavioral checks and disposable fixtures      | does not edit authored source/config; declared generated outputs may be written in a disposable or approved output location |
-| `show-config` | print resolved choices and provenance              | read-only; never writes                                                                                                     |
+| Mode          | Purpose                                             | Mutation contract                                                                                                             |
+| ------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `audit`       | find the project setup and report alignment         | never writes                                                                                                                  |
+| `bootstrap`   | create a selected baseline in an undecided project  | writes after the user accepts a plan                                                                                          |
+| `align`       | fill safe gaps around compatible choices            | keeps compatible alternatives                                                                                                 |
+| `migrate`     | replace an incompatible convention                  | needs an explicit migration request                                                                                           |
+| `verify`      | run behavioral checks and disposable fixtures       | does not edit authored source or config. It can write declared generated outputs to a disposable or approved output location. |
+| `show-config` | print the resolved choices and where each came from | read-only. Never writes.                                                                                                      |
 
-A generic "set this up" request authorizes `bootstrap` or `align`, not `migrate`. Inspection, audit, and verification requests never authorize mutation.
+A general "set this up" request permits `bootstrap` or `align`. It does not permit `migrate`. Inspection, audit, and verification requests never permit mutation.
 
-Use the bundled setup planner for a deterministic plan:
+To get a deterministic plan, use the bundled setup planner:
 
 ```sh
 node <css-modules-setup-skill>/scripts/setup.mjs <mode> \
@@ -52,9 +54,9 @@ node <css-modules-setup-skill>/scripts/setup.mjs <mode> \
   --format human
 ```
 
-The planner is read-only by default. `bootstrap`, `align`, and `migrate` accept `--apply` only after the printed plan is reviewed. `migrate` additionally requires `--authorize-migrate`; `audit` and `verify` reject `--apply`. Verify may plan declaration generation in a disposable or approved location. The planner never executes those commands.
+By default, the planner does not write. `bootstrap`, `align`, and `migrate` accept `--apply`, but only after you review the printed plan. `migrate` also needs `--authorize-migrate`. `audit` and `verify` reject `--apply`. Verify can plan declaration generation in a disposable or approved location. The planner never runs those commands.
 
-For a read-only resolved view, run `show-config`:
+To see the resolved view without writes, run `show-config`:
 
 ```sh
 node <css-modules-setup-skill>/scripts/setup.mjs show-config \
@@ -63,11 +65,17 @@ node <css-modules-setup-skill>/scripts/setup.mjs show-config \
 
 ## Step 1: audit the project
 
-The audit recognizes directly exported Vite objects, defineConfig calls imported from vite, and simple arrow-returned objects. It cannot verify spreads, imported fragments, unresolved factories, or namespace bindings. CI checks recognize direct run steps in the same job.
+The audit recognizes these Vite configuration shapes:
 
-Read `references/discovery.md`. The bundled audit discovers the package manager, application roots, aliases, helpers, shared modules, layers, color files, CSS-specific commands, CI ordering, and version drift. Also record repository instructions, pre-existing command failures, and dirty files.
+- objects that the file exports directly
+- `defineConfig` calls imported from `vite`
+- simple arrow functions that return an object
 
-Run the bundled audit when available:
+It cannot verify spreads, imported fragments, unresolved factories, or namespace bindings. CI checks recognize direct run steps in the same job.
+
+Read `references/discovery.md`. The bundled audit finds the package manager, application roots, aliases, helpers, shared modules, layers, color files, CSS-specific commands, CI order, and version drift. You must also record the repository instructions, the command failures that existed before you started, and the dirty files.
+
+Run the bundled audit if it is available:
 
 ```sh
 node <css-modules-setup-skill>/scripts/audit.mjs \
@@ -76,98 +84,98 @@ node <css-modules-setup-skill>/scripts/audit.mjs \
   --check
 ```
 
-The audit parses files but never imports executable Vite or application configuration. A check that cannot be proven statically reports `not-verifiable` with a follow-up command.
+The audit parses files, but it never imports executable Vite or application configuration. If static analysis cannot prove a check, the audit reports `not-verifiable` and gives a follow-up command.
 
-Complete when one application target is selected, every finding has a status, and the target worktree is unchanged.
+This step is complete when you selected one application target, every finding has a status, and the target worktree has no changes.
 
 ## Step 2: resolve missing choices
 
-Preserve a coherent existing project contract.
+Keep an existing project contract if it is coherent.
 
-Ask only when the repository cannot answer safely, including:
+Ask the user only when the repository cannot give a safe answer. Examples:
 
-- multiple plausible application roots;
-- conflicting layer-order declarations;
-- competing shared-style entry points;
-- incompatible aliases or helpers;
-- missing color values when the user selected the color-token contract;
-- a requested migration with more than one valid destination.
+- more than one possible application root
+- layer-order declarations that conflict
+- competing shared-style entry points
+- incompatible aliases or helpers
+- missing color values, when the user selected the color-token contract
+- a requested migration with more than one valid destination
 
 For an undecided greenfield project, the compact preset starts with these choices:
 
-- styles root: `src/shared/styles`;
-- alias: `#styles` with bare and subpath resolution;
-- helpers: `cx` and `cssVars`;
-- shared modules: empty until a real reusable style is admitted;
-- layer topology: `reset, base, atoms, ui`;
-- local component modules: unlayered;
-- composition: markup.
+- styles root: `src/shared/styles`
+- alias: `#styles`, with bare and subpath resolution
+- helpers: `cx` and `cssVars`
+- shared modules: empty until the project admits a real reusable style
+- layer topology: `reset, base, atoms, ui`
+- local component modules: unlayered
+- composition: markup
 
-Every item is editable. Module categories and cascade layers are separate decisions; several modules may belong to one layer.
+You can edit every item. Module categories and cascade layers are separate decisions. More than one module can belong to one layer.
 
-Use `sharedApi.modules` for an existing API or an intentional first module. Ordinary public classes are inferred when no frozen `publicClasses` list is selected; a list remains exact.
+Use `sharedApi.modules` for an existing API or for an intentional first module. If you do not select a frozen `publicClasses` list, the scripts infer the ordinary public classes. If you select a list, the scripts use it exactly.
 
-Do not ask for or create a spacing, sizing, typography, or shape scale. Preserve such systems when the project already defines them.
+Do not ask for a spacing, sizing, typography, or shape scale, and do not create one. If the project already defines such a system, keep it.
 
-Complete when all decisions required for the requested mode are either discovered or explicitly selected.
+This step is complete when every decision that the requested mode needs is either found or explicitly selected.
 
 ## Step 3: print the change plan
 
-The human and JSON plans include the audit findings, compatibility blockers, selected application and package manager, file actions, dependencies, commands, and outstanding integration steps. Replacement actions include their exact before/after content.
+The human plan and the JSON plan include the audit findings, compatibility blockers, the selected application and package manager, file actions, dependencies, commands, and the integration steps that remain. Replacement actions include the exact content before and after the change.
 
-Before writing, print:
+Before you write, print:
 
-- target application and package manager;
-- mode;
-- files to create and modify;
-- dependencies and CSS-harness package scripts to add;
-- configuration merges;
-- preserved compatible alternatives;
-- CSS-harness commands that will run;
-- explicit non-goals.
+- the target application and package manager
+- the mode
+- the files to create and to change
+- the dependencies and CSS-harness package scripts to add
+- the configuration merges
+- the compatible alternatives that stay
+- the CSS-harness commands that will run
+- the explicit non-goals
 
-In `audit` and `verify`, print the plan as a report and do not offer automatic edits.
+In `audit` and `verify`, print the plan as a report. Do not offer automatic edits.
 
-Complete when the user can see the entire write set before mutation begins.
+This step is complete when the user can see all of the writes before any mutation starts.
 
 ## Step 4: apply the configuration
 
-Alignment and bootstrap stop on blocking compatibility findings. Apply only supported, explicitly requested migrations. Report unsupported migrations.
+Alignment and bootstrap stop on blocking compatibility findings. Apply only migrations that the scripts support and that the user explicitly requested. Report unsupported migrations.
 
-For Vite + React, read `adapters/vite-react.md`. For profile and template semantics, read `references/project-contract.md`.
+For Vite + React, read `adapters/vite-react.md`. For the meaning of the profile and the templates, read `references/project-contract.md`.
 
-If audit reports a version mismatch, read `references/migrations.md`. Do not update versions or configuration outside explicit `migrate` mode.
+If the audit reports a version mismatch, read `references/migrations.md`. Change versions or configuration only in explicit `migrate` mode.
 
 Rules:
 
-- use the detected package manager and workspace syntax;
-- never create a second lockfile;
-- handle Vite, TypeScript, package, and CI integration explicitly; the planner does not replace those files or provide a general-purpose merge;
-- preserve plugins, aliases, CSS options, lifecycle scripts, and user choices;
-- never replace an existing `prepare` command;
-- do not overwrite a present file in `bootstrap` or `align`;
-- stop on incompatible drift unless `migrate` was explicitly selected;
-- report each touched file immediately if a later phase fails.
+- Use the detected package manager and its workspace syntax.
+- Never create a second lockfile.
+- Do the Vite, TypeScript, package, and CI integration yourself. The planner does not replace those files, and it does not do a general-purpose merge.
+- Keep plugins, aliases, CSS options, lifecycle scripts, and user choices.
+- Never replace an existing `prepare` command.
+- In `bootstrap` or `align`, do not overwrite a file that exists.
+- Stop on incompatible drift, unless the user explicitly selected `migrate`.
+- If a later phase fails, report each touched file immediately.
 
-When the selected profile enables `enforcement`, read `references/mechanical-enforcement.md`. It explains how setup picks the ESLint or Oxlint engine and which packages each needs.
+When the selected profile enables `enforcement`, read `references/mechanical-enforcement.md`. It tells how setup selects the ESLint or Oxlint engine and which packages each engine needs.
 
-Use the files under `assets/templates/` as parameterized source material through `scripts/setup.mjs`. In `bootstrap`, pass the developer-reviewed values with `--inputs <json-path>`. An unresolved required input returns `needs-input`; it never becomes an empty class or invented visual value.
+`scripts/setup.mjs` uses the files under `assets/templates/` as parameterized source material. In `bootstrap`, give the values that the developer reviewed with `--inputs <json-path>`. If a required input has no value, the planner returns `needs-input`. It never writes an empty class or an invented visual value in its place.
 
-The palette and semantic color templates apply only when the developer selects the article's color contract. Visual values require project input.
+The palette and semantic color templates apply only when the developer selects the color contract from the article. Visual values need input from the project.
 
-Complete when every planned change is applied, every unplanned conflict stops the run, and no unrelated file changes. The plan prints the remaining agent-owned integration steps.
+This step is complete when the run applied every planned change, every unplanned conflict stopped the run, and no unrelated file changed. The plan prints the integration steps that the agent must still do.
 
 ## Step 5: write the project contract
 
-Use the setup planner to create `.agents/css-modules.json` from the reviewed input. It installs both schemas in `.agents/css-modules-harness/assets/`, even when `checks` is `off`. The profile's `$schema` points at `css-modules.compact.schema.json` for compact profiles or `css-modules.schema.json` for legacy profiles in that folder. Validation reads the schemas bundled with the running scripts, regardless of the profile's `$schema` value.
+Use the setup planner to create `.agents/css-modules.json` from the reviewed input. The planner installs both schemas in `.agents/css-modules-harness/assets/`, also when `checks` is `off`. In that folder, the `$schema` of a compact profile points at `css-modules.compact.schema.json`. The `$schema` of a legacy profile points at `css-modules.schema.json`. Validation reads the schemas bundled with the running scripts, whatever the `$schema` value of the profile is.
 
-Earlier setups placed schemas beside the profile. `align` reports those copies as conflicts. `migrate` deletes a copy if its `$id` matches the bundled schema and updates the old `$schema` reference. A different `$id` remains a conflict.
+Earlier setups put the schemas next to the profile. `align` reports those copies as conflicts. `migrate` deletes a copy if its `$id` matches the bundled schema, and it updates the old `$schema` reference. A copy with a different `$id` stays a conflict.
 
-The authored profile records decisions the daily skill cannot safely rediscover. All consumers use the same resolved in-memory profile. Executable configuration remains authoritative. Do not edit show-config output.
+The authored profile records the decisions that the daily skill cannot safely find again. All consumers use the same resolved in-memory profile. The executable configuration is the authority. Do not edit the `show-config` output.
 
-Do not add fields for generic spacing or sizing scales. A project-specific extension may document them outside the generic schema.
+Do not add fields for general spacing or sizing scales. A project-specific extension can document them outside the general schema.
 
-Validate the profile with:
+To validate the profile, run:
 
 ```sh
 node <css-modules-setup-skill>/scripts/audit.mjs \
@@ -175,81 +183,94 @@ node <css-modules-setup-skill>/scripts/audit.mjs \
   --format json
 ```
 
-Complete when the profile validates, describes the selected app, and agrees with executable configuration.
+This step is complete when the profile is valid, describes the selected app, and agrees with the executable configuration.
 
 ## Step 6: verify the setup
 
-setup.mjs prints planned commands without executing them. Run them separately and record the results before claiming verification. Verification leaves authored source and configuration unchanged. Generated declarations and maps must be disposable or explicitly approved.
+`setup.mjs` prints the planned commands, but it does not run them. Run them separately and record the results before you claim verification. Verification does not change authored source or configuration. Generated declarations and maps must be disposable or explicitly approved.
 
-Run:
+Run, in this order:
 
-1. the recorded aggregate `css:check --run-declarations` when available; it runs generation and typechecking once and reports generated outputs separately;
-2. otherwise `commands["css:generate"]` followed by `commands["css:types"]`, which proves generated class-key access through TypeScript;
-3. `commands["css:check"]`, when the project records a CSS-specific static check;
-4. `commands["css:verify"]`, or the bundled disposable reference fixture, when recorded;
-5. the read-only audit and setup dry-run again.
+1. The recorded aggregate `css:check --run-declarations`, if it is available. It runs generation and typechecking once, and it reports generated outputs separately.
+2. If there is no aggregate, `commands["css:generate"]` and then `commands["css:types"]`. Together they prove that TypeScript accepts access to the generated class keys.
+3. `commands["css:check"]`, if the project records a CSS-specific static check.
+4. `commands["css:verify"]` or the bundled disposable reference fixture, if the project records one.
+5. The read-only audit and the setup dry run, a second time.
 
-Record `css:check` as the bundled `check.mjs --run-declarations` invocation from `references/mechanical-enforcement.md`, so declarations, CSS typing, the selected TSX lint engine, Stylelint, and cross-file contracts have one ordered entry point. Existing projects may record `enforcement.severity` as `warning` before promoting it to `error`. Do not run separate generation/typechecking commands after that aggregate unless a failure requires a focused reproduction.
+Record `css:check` as the bundled `check.mjs --run-declarations` call from `references/mechanical-enforcement.md`. Then one ordered entry point runs declarations, CSS typing, the selected TSX lint engine, Stylelint, and the cross-file contracts. An existing project can record `enforcement.severity` as `warning` first and change it to `error` later. After the aggregate, do not run separate generation or typechecking commands, unless a failure needs a focused reproduction.
 
-Read `references/reference-fixture.md` when the selected project has no existing CSS-specific runtime fixture or when validating changes to this harness itself.
+Read `references/reference-fixture.md` in two cases: the selected project has no CSS-specific runtime fixture, or you are validating changes to this harness.
 
-Do not add generic application commands to the profile. A narrowly relevant existing build, preview, component test, or package/type command is agent-owned and permitted when needed to verify aliases, external composition, or production CSS behavior; report unrelated failures separately.
+Do not add general application commands to the profile. The agent can run an existing build, preview, component test, or package or type command, if that command applies directly. Use it when you must verify aliases, external composition, or production CSS behavior. Report unrelated failures separately.
 
 Do not restyle an existing production component as a smoke test.
 
-Verification should prove:
+Verification must prove these items:
 
-- bare and subpath aliases resolve;
-- external `composes` builds when selected;
-- generated declarations reject invalid class keys;
-- the selected layer precedence works in a browser when runnable;
-- semantic colors switch with `color-scheme` when enabled;
-- native, ARIA, and private state render as expected.
+- Bare and subpath aliases resolve.
+- External `composes` builds, when the project selected it.
+- Generated declarations reject invalid class keys.
+- The selected layer precedence works in a browser, when a browser test can run.
+- Semantic colors change with `color-scheme`, when the project enabled them.
+- Native, ARIA, and private states render correctly.
 
-Complete when commands pass or introduced failures are isolated, runtime claims have evidence, generated outputs are identified, authored files remain unchanged by verify, and a second setup run proposes no changes.
+This step is complete when all of these are true:
+
+- The commands pass, or you isolated the failures that your change caused.
+- Every runtime claim has evidence.
+- You identified the generated outputs.
+- Verify did not change authored files.
+- A second setup run proposes no changes.
 
 ## Walkthroughs
 
-Inspect, review, apply, then verify. Complete package installation and Vite, TypeScript, package, and CI integration yourself; the planner does not install packages or merge existing integration files. Read `references/walkthroughs.md` for step-by-step examples: a minimal compact start, admitting the first shared module, and a legacy-to-compact migration.
+Inspect, review, apply, and then verify. Install the packages yourself, and do the Vite, TypeScript, package, and CI integration yourself. The planner does not install packages, and it does not merge existing integration files. For step-by-step examples, read `references/walkthroughs.md`. It covers a minimal compact start, the admission of the first shared module, and a legacy-to-compact migration.
 
 ## Step 7: report results and recovery steps
 
 Report:
 
-- selected mode and application;
-- created and modified files;
-- preserved alternatives;
-- CSS-harness commands and results;
-- runtime cases verified;
-- `not-verifiable` cases;
-- pre-existing versus introduced failures;
-- scoped rollback instructions for touched files.
+- the selected mode and application
+- the files you created and changed
+- the alternatives that stayed
+- the CSS-harness commands and their results
+- the runtime cases you verified
+- the `not-verifiable` cases
+- which failures existed before and which your change caused
+- scoped rollback instructions for the touched files
 
-On partial failure, do not erase successful user-owned changes. Name the last completed phase and every touched file.
+If the run fails partway, do not erase the successful changes that the user owns. Name the last completed phase and every touched file.
 
-Complete when the user can reproduce verification and reverse only this setup's changes if needed.
+This step is complete when the user can repeat the verification and, if necessary, reverse only the changes of this setup.
 
 ## CLI exit codes
 
-| Code | Meaning                                                                             |
-| ---- | ----------------------------------------------------------------------------------- |
-| 0    | Valid plan; static uncertainty may remain and is shown with follow-up commands      |
-| 1    | Actionable incompatibility, including an unsupported version or blocked apply       |
-| 2    | Invalid input, ambiguous target, file conflict, or missing required developer input |
+| Code | Meaning                                                                                            |
+| ---- | -------------------------------------------------------------------------------------------------- |
+| 0    | The plan is valid. Static uncertainty can remain. The output shows it with follow-up commands.     |
+| 1    | Actionable incompatibility. This includes an unsupported version or a blocked apply.               |
+| 2    | Invalid input, an ambiguous target, a file conflict, or missing developer input that is necessary. |
 
-audit.mjs --check and setup.mjs --check use the same aligned, missing, drifted, ambiguous contract. Static uncertainty alone remains exit 0; it is not runtime success. A second dry-run with missing infrastructure is reported as compatibility missing, not full alignment.
+`audit.mjs --check` and `setup.mjs --check` use the same contract: aligned, missing, drifted, ambiguous. Static uncertainty alone still gives exit 0. Exit 0 does not mean runtime success. When infrastructure is missing, a second dry run reports compatibility as missing, not as full alignment.
 
 ## Compatibility taxonomy
 
-| Status                   | Meaning                                                    |
-| ------------------------ | ---------------------------------------------------------- |
-| `aligned`                | matches the portable contract and recorded project choices |
-| `missing`                | a required selected capability is absent                   |
-| `drifted`                | executable configuration conflicts with the profile        |
-| `ambiguous`              | multiple valid owners or targets exist                     |
-| `not-verifiable`         | static inspection cannot prove behavior safely             |
-| `compatible-alternative` | different implementation with verified equivalent behavior |
+| Status                   | Meaning                                                        |
+| ------------------------ | -------------------------------------------------------------- |
+| `aligned`                | matches the portable contract and the recorded project choices |
+| `missing`                | a necessary selected capability does not exist                 |
+| `drifted`                | the executable configuration conflicts with the profile        |
+| `ambiguous`              | more than one valid owner or target exists                     |
+| `not-verifiable`         | static inspection cannot safely prove the behavior             |
+| `compatible-alternative` | a different implementation, with verified equivalent behavior  |
 
 ## Completion
 
-Complete setup when the project contract is explicit, configuration and profile agree, verification has run, and a second dry run proposes no changes or compatibility blockers. Do not use production components as test fixtures or migrate without authorization.
+Setup is complete when all of these are true:
+
+- The project contract is explicit.
+- The configuration and the profile agree.
+- Verification ran.
+- A second dry run proposes no changes and finds no compatibility blockers.
+
+Do not use production components as test fixtures. Do not migrate without permission.
