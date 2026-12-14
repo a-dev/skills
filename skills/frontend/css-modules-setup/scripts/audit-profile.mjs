@@ -1,14 +1,13 @@
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 
-import { exists, readJson, resolveInside, walk } from "./lib.mjs";
+import { exists, readJson, resolveInside } from "./lib.mjs";
 import {
+  discoverAppRoots,
   discoverProjectFacts,
   isCompactInput,
   resolveContract,
   validateInput,
 } from "./contract.mjs";
-import { APP_CONFIG_NAMES } from "./adapters.mjs";
 import { finding, verifyCommandFor } from "./audit-shared.mjs";
 
 const VERSION_CONTRACT = JSON.parse(
@@ -33,25 +32,23 @@ async function missingProfileFindings(root, profilePath) {
     finding("profile.exists", "missing", `Profile not found: ${profilePath}`, profilePath),
   ];
 
-  const candidateConfigs = await walk(root, (filePath) =>
-    APP_CONFIG_NAMES.has(path.basename(filePath)),
-  );
-  if (candidateConfigs.length > 1) {
+  const appRoots = await discoverAppRoots(root);
+  if (appRoots.length > 1) {
     findings.push(
       finding(
         "project.app-root",
         "ambiguous",
-        `Profile is required to select one of ${candidateConfigs.length} applications`,
+        `Profile is required to select one of ${appRoots.length} applications`,
         undefined,
-        candidateConfigs.map((file) => path.relative(root, path.dirname(file))),
+        appRoots,
       ),
     );
-  } else if (candidateConfigs.length === 1) {
+  } else if (appRoots.length === 1) {
     findings.push(
       finding(
         "project.app-root",
         "not-verifiable",
-        `Candidate application found at ${path.relative(root, path.dirname(candidateConfigs[0]))}; record it in the profile`,
+        `Candidate application found at ${appRoots[0]}; record it in the profile`,
         undefined,
         undefined,
         "node scripts/audit.mjs --format human --profile .agents/css-modules.json",

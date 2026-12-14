@@ -1,7 +1,7 @@
 // Static Vite config analysis for the audit. It tokenizes the config source and
 // never imports or executes it, so it must stay dependency-free.
 
-function tokenizeJavaScript(source) {
+export function tokenizeJavaScript(source) {
   const tokens = [];
   let index = 0;
 

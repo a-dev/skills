@@ -13,6 +13,7 @@ import {
   COMMON_CLI_OPTIONS,
   exists,
   isEntryPoint,
+  isSkillDirectory,
   matchesGlob,
   parseCliArgs,
   readJson,
@@ -225,14 +226,11 @@ function explicitDrift(input, discoveredFacts, profile) {
     }
   };
 
+  const discoveredRoot = discoveredFacts.appRoot;
+  if (discoveredRoot?.status !== "ambiguous" || !discoveredRoot.values.includes(input.appRoot)) {
+    compare("appRoot", input.appRoot, discoveredRoot);
+  }
   if (isCompactInput(input)) {
-    compare(
-      "appRoot",
-      input.appRoot,
-      discoveredFacts.appRoot,
-      profile.appRoot,
-      discoveredFacts.appRoot,
-    );
     compare(
       "styles.root",
       input.styles?.root,
@@ -262,7 +260,6 @@ function explicitDrift(input, discoveredFacts, profile) {
       discoveredFacts.layers?.order,
     );
   } else {
-    compare("appRoot", input.appRoot, discoveredFacts.appRoot);
     compare("stylesRoot", input.stylesRoot, discoveredFacts.stylesRoot);
     compare("alias", input.alias, discoveredFacts.alias);
     compare("helpers", input.helpers, discoveredFacts.helpers);
@@ -302,6 +299,7 @@ function resolveLegacy(input, discoveredFacts, provenance) {
     "profileSchemaVersion",
     "adapter",
     "appRoot",
+    "sourceRoots",
     "stylesRoot",
     "globalStylesheet",
     "alias",
@@ -409,6 +407,7 @@ function resolveCompact(input, discoveredFacts, provenance) {
     profileSchemaVersion: preset.profileSchemaVersion,
     adapter: clone(preset.adapter),
     appRoot,
+    ...(input.sourceRoots ? { sourceRoots: clone(input.sourceRoots) } : {}),
     stylesRoot,
     globalStylesheet,
     alias: { bare: aliasBare, subpath: aliasSubpath },
@@ -424,6 +423,7 @@ function resolveCompact(input, discoveredFacts, provenance) {
     ...(input.extensions ? { extensions: clone(input.extensions) } : {}),
     lintEngine: resolveLintEngine(input, discoveredFacts, provenance),
   };
+  if (input.sourceRoots) setProvenance(provenance, "sourceRoots", "explicit");
   setProvenance(provenance, "methodologyVersion", "preset");
   setProvenance(provenance, "profileSchemaVersion", "preset");
   setProvenance(provenance, "adapter", "preset");
@@ -561,6 +561,19 @@ async function discoverLintEngine(root, packageJson) {
   return singleEngine(Object.keys(LINT_CONFIG_FILES).filter((engine) => engine in dependencies));
 }
 
+export async function discoverAppRoots(resolvedRoot) {
+  const configs = await walk(
+    resolvedRoot,
+    (filePath) => APP_CONFIG_NAMES.has(path.basename(filePath)),
+    (directory) => !isSkillDirectory(directory),
+  );
+  return [
+    ...new Set(
+      configs.map((filePath) => path.relative(resolvedRoot, path.dirname(filePath)) || "."),
+    ),
+  ].sort();
+}
+
 export async function discoverProjectFacts(root) {
   const resolvedRoot = path.resolve(root);
   const packagePath = path.join(resolvedRoot, "package.json");
@@ -591,14 +604,7 @@ export async function discoverProjectFacts(root) {
       packageManager = resolvedManagers[0].manager;
     }
   }
-  const configs = await walk(resolvedRoot, (filePath) =>
-    APP_CONFIG_NAMES.has(path.basename(filePath)),
-  );
-  const appRoots = [
-    ...new Set(
-      configs.map((filePath) => path.relative(resolvedRoot, path.dirname(filePath)) || "."),
-    ),
-  ].sort();
+  const appRoots = await discoverAppRoots(resolvedRoot);
   const aliases = Object.keys(packageImports ?? {}).filter((key) => key.startsWith("#"));
   const bareAlias = aliases.find((key) => !key.endsWith("/*"));
   const subpathAlias = aliases.find((key) => key.endsWith("/*"));
@@ -723,7 +729,8 @@ export function compactFromLegacy(legacy, { preset = presetNameFor(legacy.adapte
           ? "error"
           : "off",
   };
-  if (legacy.appRoot !== ".") candidate.appRoot = legacy.appRoot;
+  candidate.appRoot = legacy.appRoot;
+  if (legacy.sourceRoots) candidate.sourceRoots = clone(legacy.sourceRoots);
   if (differsFrom(legacy.helpers, presetData.helpers)) candidate.helpers = clone(legacy.helpers);
   if (
     legacy.sharedApi.modules.length ||

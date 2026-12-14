@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { escapeRegExp, exists, resolveInside, walk } from "./lib.mjs";
+import { escapeRegExp, exists, resolveInside } from "./lib.mjs";
 import { resolveLayerOwner } from "./contract.mjs";
 import { analyzeLayerOrder } from "./layer-analysis.mjs";
 import { BUILD_ADAPTERS } from "./adapters.mjs";
@@ -20,6 +20,13 @@ const SOURCE_EXTENSIONS = new Set([
   ".astro",
   ".vue",
 ]);
+
+export function isAuditSource(file) {
+  return (
+    file.endsWith(".module.css") ||
+    (SOURCE_EXTENSIONS.has(path.extname(file)) && !file.endsWith(".d.ts"))
+  );
+}
 
 function sameArray(left, right) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
@@ -251,16 +258,13 @@ export async function auditAliases({ root, profile, appRoot, buildConfigs }) {
   return { findings };
 }
 
-async function countSourceImports({ root, profile, appRoot, globalPath }) {
+async function countSourceImports({ root, profile, sourceFiles, globalPath }) {
   const stylesRoot = resolveInside(root, profile.stylesRoot);
   const relativeGlobal = path.relative(stylesRoot, globalPath).split(path.sep).join("/");
   const globalSpecifier = `${profile.alias.bare}/${relativeGlobal}`;
-  const sourceFiles = await walk(
-    appRoot,
-    (filePath) => SOURCE_EXTENSIONS.has(path.extname(filePath)) && !filePath.endsWith(".d.ts"),
-  );
-  let count = 0;
+  const imports = [];
   for (const sourceFile of sourceFiles) {
+    if (sourceFile.endsWith(".module.css")) continue;
     const source = await readText(sourceFile);
     for (const match of source.matchAll(/\bimport\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']/g)) {
       const specifier = match[1];
@@ -269,11 +273,11 @@ async function countSourceImports({ root, profile, appRoot, globalPath }) {
         (specifier.startsWith(".") &&
           path.resolve(path.dirname(sourceFile), specifier) === globalPath)
       ) {
-        count += 1;
+        imports.push(path.relative(root, sourceFile));
       }
     }
   }
-  return { count, globalSpecifier };
+  return { count: imports.length, globalSpecifier, imports };
 }
 
 // Nuxt resolves `~/` and `@/` against srcDir, and `~~/` and `@@/` against the
@@ -305,17 +309,18 @@ async function countConfigEntries({ appRoot, globalPath, buildConfigs }, adapter
 
 export async function auditGlobalImport(context) {
   const { profile } = context;
-  const { count: sourceCount, globalSpecifier } = await countSourceImports(context);
+  const { count: sourceCount, globalSpecifier, imports } = await countSourceImports(context);
   const adapter = BUILD_ADAPTERS[profile.adapter.name];
   if (!adapter?.globalStylesheetKey) {
     return {
       findings: [
         sourceCount === 1
-          ? finding("styles.global-import", "aligned", globalSpecifier, 1, 1)
+          ? finding("styles.global-import", "aligned", `${globalSpecifier} in ${imports[0]}`, 1, 1)
           : finding(
               "styles.global-import",
               sourceCount === 0 ? "missing" : "drifted",
-              "Global stylesheet must be imported exactly once",
+              "Global stylesheet must be imported exactly once" +
+                (imports.length ? `: ${imports.join(", ")}` : ""),
               1,
               sourceCount,
             ),
@@ -350,7 +355,8 @@ export async function auditGlobalImport(context) {
         "styles.global-import",
         config.count + sourceCount === 0 ? "missing" : "drifted",
         `List the global stylesheet exactly once in ${key} and import it nowhere else; ` +
-          `${adapter.label} emits component CSS before a source import, which breaks the layer order`,
+          `${adapter.label} emits component CSS before a source import, which breaks the layer order` +
+          (imports.length ? `: ${imports.join(", ")}` : ""),
         { [key]: 1, sourceImports: 0 },
         { [key]: config.count, sourceImports: sourceCount },
       ),
@@ -361,11 +367,11 @@ export async function auditGlobalImport(context) {
 const INLINE_STYLE = /<style\s+is:inline\s*>([\s\S]*?)<\/style>/g;
 const LAYER_STATEMENT = /@layer\s+([^;{]+);/;
 
-export async function auditInlineLayerOrder({ root, profile, appRoot }) {
+export async function auditInlineLayerOrder({ root, profile, sourceFiles }) {
   if (!BUILD_ADAPTERS[profile.adapter.name]?.inlineLayerOrder) return { findings: [] };
   const expected = profile.layers.order;
   const statements = [];
-  for (const file of await walk(appRoot, (filePath) => filePath.endsWith(".astro"))) {
+  for (const file of sourceFiles.filter((file) => file.endsWith(".astro"))) {
     for (const [, body] of (await readText(file)).matchAll(INLINE_STYLE)) {
       const statement = body.match(LAYER_STATEMENT);
       if (!statement) continue;
@@ -412,10 +418,10 @@ export async function auditInlineLayerOrder({ root, profile, appRoot }) {
 // Matches a <style> tag that carries a bare or named `module` attribute.
 const STYLE_MODULE_BLOCK = /<style\b(?=[^>]*\smodule(?=[\s=>]))[^>]*>/g;
 
-export async function auditVueStyleModules({ root, profile, appRoot }) {
+export async function auditVueStyleModules({ root, profile, sourceFiles }) {
   if (!BUILD_ADAPTERS[profile.adapter.name]?.forbidStyleModuleBlocks) return { findings: [] };
   const offenders = [];
-  for (const file of await walk(appRoot, (filePath) => filePath.endsWith(".vue"))) {
+  for (const file of sourceFiles.filter((file) => file.endsWith(".vue"))) {
     if ((await readText(file)).match(STYLE_MODULE_BLOCK)) offenders.push(path.relative(root, file));
   }
   return {

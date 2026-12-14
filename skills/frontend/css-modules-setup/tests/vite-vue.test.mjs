@@ -85,6 +85,8 @@ for (const tag of [
 
 test("plain and scoped <style> blocks in a .vue file stay aligned", async () => {
   await withFixture(VUE_FIXTURE, async (root) => {
+    await mkdir(path.join(root, "tests"), { recursive: true });
+    await writeFile(path.join(root, "tests/Fixture.vue"), "<style module></style>");
     await edit(root, "src/App.vue", (source) =>
       source.concat(
         '\n<style scoped lang="css" data-modules="none">\np { margin: 0; }\n</style>\n',

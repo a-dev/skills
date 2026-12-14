@@ -106,7 +106,7 @@ export function resolveInside(root, relativePath) {
   return resolved;
 }
 
-function isContained(root, candidate) {
+export function isContained(root, candidate) {
   const relative = path.relative(root, candidate);
   return (
     relative === "" ||
@@ -192,7 +192,7 @@ export async function preflightWriteSet(root, entries) {
   return { canonicalRoot, errors };
 }
 
-export async function walk(directory, predicate, output = []) {
+export async function walk(directory, predicate, descend = () => true, output = []) {
   if (!(await exists(directory))) return output;
   const entries = (await readdir(directory, { withFileTypes: true })).sort((left, right) =>
     left.name.localeCompare(right.name),
@@ -200,10 +200,18 @@ export async function walk(directory, predicate, output = []) {
   for (const entry of entries) {
     if (SKIPPED_DIRECTORIES.has(entry.name)) continue;
     const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) await walk(entryPath, predicate, output);
-    else if (predicate(entryPath)) output.push(entryPath);
+    if (entry.isDirectory()) {
+      if (descend(entryPath)) await walk(entryPath, predicate, descend, output);
+    } else if (predicate(entryPath)) output.push(entryPath);
   }
   return output;
+}
+
+export function isSkillDirectory(directory) {
+  return (
+    path.basename(directory) === "skills" &&
+    [".agents", ".claude", ".codex", ".github"].includes(path.basename(path.dirname(directory)))
+  );
 }
 
 export function escapeRegExp(value) {

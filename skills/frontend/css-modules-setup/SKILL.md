@@ -27,6 +27,8 @@ Use the compact, versioned format for new profiles:
 
 The preset derives the entry point, the global stylesheet, the `#styles/*` subpath, the helpers, and the baseline layers. It derives commands only from the actual package scripts and the package-manager metadata. If a command does not exist, the preset does not add it.
 
+When discovery finds multiple applications, record the selected `appRoot` even if it is `"."`. Use `sourceRoots` for a narrower audit scope, for example `["app", "components", "styles"]` relative to that application. See `references/discovery.md` for the defaults and how to verify dynamic themes.
+
 Advanced fields keep the custom parts of a project: custom topology, helper names, more than one color file and `modeMapping`, composition rules, documents, exceptions, and frozen classes. The scripts still support legacy profiles. A legacy profile resolves to the same in-memory contract as a compact profile.
 
 ## Choose a mode

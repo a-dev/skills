@@ -10,6 +10,14 @@ Read this reference at the start of every setup run.
 - If static inspection cannot prove a behavior, report it as `not-verifiable`.
 - Audit never writes. Explicit verification can write only declared generated outputs, and only in a disposable or approved location. It does not change authored source or config. Bootstrap, align, and migrate are the only setup modes that plan changes to authored files.
 
+## Application scope and theme evidence
+
+An explicit `appRoot` selects one of the discovered applications. A different root still produces drift. Discovery skips installed skills under `.agents/skills`, `.claude/skills`, `.codex/skills`, and `.github/skills`.
+
+The audit scans the application tree once for global imports, Astro inline layers, Vue style modules, and component color boundaries. By default it skips top-level `.storybook`, `test`, `tests`, `__tests__`, and `e2e` directories. Both profile formats accept an optional nonempty `sourceRoots` array of directories relative to `appRoot`. Explicit roots replace these default exclusions. Installed skills and standard build and dependency exclusions still stay out of scope. Overlapping directories count once. Missing or inaccessible roots require correction. Check `project.source-roots` and the import paths in the report. This field scopes the audit only. Lint commands retain their own coverage.
+
+The audit accepts CSS theme selectors and direct writes to `style.colorScheme` or `style.setProperty("color-scheme", value)` in the recorded theme owner. Literal writes provide evidence for the corresponding scheme. A dynamic assignment establishes that the owner sets the scheme, but unresolved modes remain `not-verifiable`. Check those modes with the project's runtime verification command. A list of supported labels alone cannot prove a mapping.
+
 ## Run the audit, then look where it cannot
 
 The Vite check accepts only three shapes, on purpose:

@@ -55,10 +55,16 @@ test("the Astro fixture audits without blockers and reads Vite options under the
 
 test("an Astro layout without the inline layer statement is missing it", async () => {
   await withFixture(ASTRO_FIXTURE, async (root) => {
+    await cp(ASTRO_FIXTURE, path.join(root, ".agents/skills/css-modules-setup/fixtures/astro"), {
+      recursive: true,
+      filter: (file) => !/[/\\](node_modules|dist|\.astro)$/.test(file),
+    });
     await edit(root, "src/layouts/Base.astro", (source) =>
       source.replace(/\s*<style is:inline>[\s\S]*?<\/style>/, ""),
     );
     const result = await auditProject({ root });
+    assert.equal(statusOf(result, "contract.ambiguous.appRoot"), undefined);
+    assert.equal(statusOf(result, "styles.global-import"), "aligned");
     assert.equal(statusOf(result, "astro.inline-layer-order"), "missing");
   });
 });

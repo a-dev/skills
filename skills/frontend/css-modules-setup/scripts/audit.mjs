@@ -7,6 +7,8 @@ import {
   COMMON_CLI_OPTIONS,
   exists,
   isEntryPoint,
+  isSkillDirectory,
+  isContained,
   parseCliArgs,
   readJson,
   resolveInside,
@@ -19,6 +21,7 @@ import { BUILD_ADAPTERS } from "./adapters.mjs";
 import { buildCheckCommandFor, finding, readText, verifyCommandFor } from "./audit-shared.mjs";
 import { auditProfileContract, auditVersions } from "./audit-profile.mjs";
 import {
+  isAuditSource,
   auditAliases,
   auditGlobalImport,
   auditGlobalLayerOrder,
@@ -165,6 +168,55 @@ function defineConfigImportFindings(configText, adapter) {
         )
       : finding(id, "aligned", `${adapter.defineConfigName} is imported or not used`),
   ];
+}
+
+async function auditSources({ appRoot, profile }) {
+  const roots = profile.sourceRoots ?? ["."];
+  const excluded = new Set([".storybook", "tests", "__tests__", "test", "e2e"]);
+  let directories;
+  try {
+    directories = roots.map((root) => resolveInside(appRoot, root));
+  } catch (error) {
+    return { findings: [finding("project.source-roots", "ambiguous", error.message)], stop: true };
+  }
+  // A single walk deduplicates overlapping roots and never follows directory symlinks.
+  const unseen = new Set(directories);
+  unseen.delete(appRoot);
+  const descend = (directory) => {
+    if (isSkillDirectory(directory)) return false;
+    if (!profile.sourceRoots) return !excluded.has(path.relative(appRoot, directory));
+    unseen.delete(directory);
+    return directories.some((base) => isContained(base, directory) || isContained(directory, base));
+  };
+  const sourceFiles = await walk(
+    appRoot,
+    (file) => isAuditSource(file) && directories.some((base) => isContained(base, file)),
+    descend,
+  );
+  if (unseen.size) {
+    const missing = [...unseen].map((dir) => path.relative(appRoot, dir));
+    return {
+      findings: [
+        finding(
+          "project.source-roots",
+          "ambiguous",
+          `Cannot scan source directories: ${missing.join(", ")}`,
+        ),
+      ],
+      stop: true,
+    };
+  }
+  const scope = profile.sourceRoots ? "Explicit" : "Default";
+  return {
+    sourceFiles,
+    findings: [
+      finding(
+        "project.source-roots",
+        "aligned",
+        `${scope} roots under ${profile.appRoot}: ${roots.join(", ")} (${sourceFiles.length} files)`,
+      ),
+    ],
+  };
 }
 
 const CAMEL_CASE_FLAG = /(?:^|\s)(?:-c|--camelCase)(?=\s|$)/;
@@ -433,6 +485,7 @@ const AUDIT_PHASES = [
   auditProfileContract, // adds inputProfile, resolved, profile
   auditVersions,
   auditAppRoot, // adds appRoot
+  auditSources,
   auditBuildConfig, // adds buildConfigs
   auditRequiredPaths,
   loadGlobalStylesheet, // adds globalPath, globalExists, globalCss

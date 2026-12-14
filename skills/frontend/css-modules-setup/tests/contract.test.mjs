@@ -198,3 +198,23 @@ test("a schema file beside the profile never changes validation", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("explicit roots settle ambiguous discovery in either format and survive migration", () => {
+  const discoveredFacts = { appRoot: { status: "ambiguous", values: [".", "apps/web"] } };
+  const original = { ...legacy, sourceRoots: ["app", "components"] };
+  const compact = compactFromLegacy(original);
+  assert.equal(compact.appRoot, ".");
+  assert.deepEqual(resolveContract(compact).profile.sourceRoots, original.sourceRoots);
+  for (const input of [original, compact]) {
+    for (const appRoot of [".", "apps/web", "missing"]) {
+      const result = resolveContract({ ...input, appRoot }, { discoveredFacts });
+      assert.equal(
+        result.drift.some((item) => item.field === "appRoot"),
+        appRoot === "missing",
+      );
+      assert.deepEqual(result.ambiguities, []);
+    }
+  }
+  delete compact.appRoot;
+  assert.equal(resolveContract(compact, { discoveredFacts }).ambiguities[0].field, "appRoot");
+});

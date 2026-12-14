@@ -1,7 +1,8 @@
 import path from "node:path";
 
-import { escapeRegExp, exists, resolveInside, walk } from "./lib.mjs";
-import { finding, readText } from "./audit-shared.mjs";
+import { escapeRegExp, exists, resolveInside } from "./lib.mjs";
+import { tokenizeJavaScript } from "./vite-analysis.mjs";
+import { finding, readText, verifyCommandFor } from "./audit-shared.mjs";
 
 async function readExistingFiles(root, projectPaths) {
   const texts = [];
@@ -14,33 +15,85 @@ async function readExistingFiles(root, projectPaths) {
   return texts;
 }
 
-function themeModeFindings(colorTokens, globalCss) {
+// Inspect only direct writes in the recorded owner. A string elsewhere in
+// the file (for example a preference list) says nothing about the assignment.
+function ownerSchemes(source) {
+  const tokens = tokenizeJavaScript(source);
+  const schemes = new Set();
+  let dynamic = false;
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].value !== "." || tokens[i + 1]?.value !== "style" || tokens[i + 2]?.value !== ".")
+      continue;
+    const property = tokens[i + 3]?.value;
+    let start;
+    if (
+      property === "colorScheme" &&
+      tokens[i + 4]?.value === "=" &&
+      tokens[i + 5]?.value !== "="
+    ) {
+      start = i + 5;
+    } else if (
+      property === "setProperty" &&
+      tokens[i + 4]?.value === "(" &&
+      tokens[i + 5]?.type === "string" &&
+      tokens[i + 5].value === "color-scheme" &&
+      tokens[i + 6]?.value === ","
+    ) {
+      start = i + 7;
+    } else continue;
+    const value = tokens[start];
+    const next = tokens[start + 1];
+    const complete =
+      property === "setProperty" ? next?.value === ")" : !next || [";", "}"].includes(next.value);
+    if (value?.type === "string" && complete) {
+      if (["light", "dark", "light dark"].includes(value.value)) schemes.add(value.value);
+    } else dynamic = true;
+  }
+  return { schemes, dynamic };
+}
+
+function themeModeFindings(colorTokens, globalCss, owner, profile) {
+  const { schemes, dynamic } = ownerSchemes(owner);
+  const css = globalCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  const cssScheme = /(?:^|[;{])\s*color-scheme\s*:/m.test(css);
   const findings = [
-    /color-scheme\s*:/.test(globalCss)
-      ? finding("colors.color-scheme", "aligned", "color-scheme mapping found")
+    cssScheme || schemes.size || dynamic
+      ? finding(
+          "colors.color-scheme",
+          "aligned",
+          cssScheme ? profile.globalStylesheet : colorTokens.themeOwner,
+        )
       : finding("colors.color-scheme", "missing", "color-scheme mapping is absent"),
   ];
-
   for (const mode of colorTokens.modes.filter((mode) => mode !== "system")) {
-    const modePattern = new RegExp(
+    const id = `colors.theme-mode.${mode}`;
+    const selector = new RegExp(
       `\\[${escapeRegExp(colorTokens.themeAttribute)}\\s*=\\s*["']${escapeRegExp(mode)}["']\\]`,
     );
-    findings.push(
-      modePattern.test(globalCss)
-        ? finding(`colors.theme-mode.${mode}`, "aligned", mode)
-        : finding(
-            `colors.theme-mode.${mode}`,
-            "missing",
-            "Global stylesheet does not map this recorded theme mode",
-            mode,
-          ),
-    );
+    if (selector.test(css)) findings.push(finding(id, "aligned", profile.globalStylesheet));
+    else if (schemes.has(colorTokens.modeMapping?.[mode] ?? mode))
+      findings.push(finding(id, "aligned", colorTokens.themeOwner));
+    else if (dynamic)
+      findings.push(
+        finding(
+          id,
+          "not-verifiable",
+          `Verify ${mode} at runtime in ${colorTokens.themeOwner}`,
+          undefined,
+          undefined,
+          verifyCommandFor(profile),
+        ),
+      );
+    else
+      findings.push(
+        finding(id, "missing", "Neither global CSS nor the theme owner maps this mode", mode),
+      );
   }
   return findings;
 }
 
-async function scanComponentModules({ root, appRoot, colorTokens }, paletteTokens) {
-  const moduleFiles = await walk(appRoot, (filePath) => filePath.endsWith(".module.css"));
+async function scanComponentModules({ root, sourceFiles, colorTokens }, paletteTokens) {
+  const moduleFiles = sourceFiles.filter((filePath) => filePath.endsWith(".module.css"));
   const paletteViolations = [];
   const themeSelectorViolations = [];
   const themeSelector = new RegExp(`\\[${escapeRegExp(colorTokens.themeAttribute)}(?:\\s*=|\\])`);
@@ -70,7 +123,7 @@ function boundaryFindings(profile, scan) {
     finding(
       id,
       "not-verifiable",
-      `No component modules were found under ${profile.appRoot}`,
+      `No component modules were found under ${profile.sourceFiles}`,
       undefined,
       undefined,
       profile.commands?.["css:check"] ?? profile.commands?.["css:types"],
@@ -105,13 +158,14 @@ function boundaryFindings(profile, scan) {
   ];
 }
 
-export async function auditColorTokens({ root, profile, appRoot, globalCss }) {
+export async function auditColorTokens({ root, profile, sourceFiles, globalCss }) {
   const { colorTokens } = profile;
   if (!colorTokens.enabled) {
     return { findings: [] };
   }
 
-  const findings = themeModeFindings(colorTokens, globalCss);
+  const [owner = ""] = await readExistingFiles(root, [colorTokens.themeOwner]);
+  const findings = themeModeFindings(colorTokens, globalCss, owner, profile);
 
   const paletteTokens = new Set();
   for (const paletteCss of await readExistingFiles(root, colorTokens.paletteFiles)) {
@@ -136,7 +190,7 @@ export async function auditColorTokens({ root, profile, appRoot, globalCss }) {
       : finding("colors.semantic-mapping", "missing", "No light-dark semantic mapping found"),
   );
 
-  const scan = await scanComponentModules({ root, appRoot, colorTokens }, paletteTokens);
+  const scan = await scanComponentModules({ root, sourceFiles, colorTokens }, paletteTokens);
   findings.push(...boundaryFindings(profile, scan));
   return { findings };
 }

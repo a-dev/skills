@@ -1154,3 +1154,85 @@ test("audits compact input through the same resolved profile contract", async ()
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("application imports exclude tooling but include sibling sources and report duplicates", async (t) => {
+  const root = await createFixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const cssImport = 'import "#shared/global.css";';
+  for (const file of [
+    ".storybook/preview.tsx",
+    "tests/css-modules/main.ts",
+    ".agents/skills/css-modules-setup/fixtures/vite-react/main.tsx",
+  ])
+    await write(root, file, cssImport);
+  await write(root, "tests/css-modules/vite.config.ts", "export default {};");
+  const audit = async () => {
+    const { findings } = await auditProject({ root });
+    assert.ok(!findings.some((f) => f.id === "contract.drift.appRoot"));
+    return findings.find((f) => f.id === "styles.global-import");
+  };
+  assert.equal((await audit()).status, "aligned");
+  await write(root, "components/card.tsx", cssImport);
+  const duplicate = await audit();
+  assert.equal(duplicate.actual, 2);
+  assert.match(duplicate.detail, /components\/card.tsx/);
+  await updateProfile(root, (p) => {
+    p.sourceRoots = ["src", "src/styles"];
+  });
+  assert.equal((await audit()).status, "aligned");
+  await updateProfile(root, (p) => {
+    p.sourceRoots = ["src", "components"];
+  });
+  assert.equal((await audit()).actual, 2);
+  await updateProfile(root, (p) => {
+    p.sourceRoots = ["../outside"];
+  });
+  assert.equal((await auditProject({ root })).status, "ambiguous");
+});
+
+test("theme evidence distinguishes direct, dynamic and absent writes in the owner", async (t) => {
+  const root = await createFixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await updateProfile(root, (p) => {
+    p.colorTokens = {
+      enabled: true,
+      paletteFiles: ["src/styles/palette.css"],
+      semanticFiles: ["src/styles/colors.css"],
+      themeOwner: "src/theme.ts",
+      themeAttribute: "data-theme",
+      modes: ["system", "light", "dark"],
+    };
+  });
+  await write(root, "src/styles/palette.css", ":root { --palette: blue; }");
+  await write(
+    root,
+    "src/styles/colors.css",
+    ":root { --role: light-dark(var(--palette), Canvas); }",
+  );
+  await write(root, "tests/card.module.css", '[data-theme="dark"] { color: var(--palette); }');
+  const statuses = async (source) => {
+    await write(root, "src/theme.ts", source);
+    const { findings } = await auditProject({ root });
+    const get = (id) => findings.find((f) => f.id === "colors." + id);
+    assert.equal(get("palette-boundary").status, "aligned");
+    assert.equal(get("theme-ownership").status, "aligned");
+    return ["color-scheme", "theme-mode.light", "theme-mode.dark"].map((id) => get(id).status);
+  };
+  const literal = 'const modes = ["light","dark"]; root.style.colorScheme = "light";';
+  assert.deepEqual(await statuses(literal), ["aligned", "aligned", "missing"]);
+  assert.deepEqual(await statuses(literal + 'root.style.setProperty("color-scheme", "dark");'), [
+    "aligned",
+    "aligned",
+    "aligned",
+  ]);
+  assert.deepEqual(await statuses("root.style.colorScheme = resolve(preference);"), [
+    "aligned",
+    "not-verifiable",
+    "not-verifiable",
+  ]);
+  assert.deepEqual(await statuses('root.style.colorScheme === "dark"; // ' + literal), [
+    "missing",
+    "missing",
+    "missing",
+  ]);
+});
