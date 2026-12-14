@@ -8,8 +8,8 @@ import { expect, test } from "@playwright/test";
 
 import { requireFixtureModules } from "./fixture-modules.mjs";
 
-const SKILL_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const FIXTURE_ROOT = path.join(SKILL_ROOT, "fixtures", "astro");
+const TEST_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const FIXTURE_ROOT = path.join(TEST_ROOT, "fixtures", "astro");
 const FIXTURE_MODULES = path.join(FIXTURE_ROOT, "node_modules");
 const INLINE_LAYER_ORDER = /\s*<style is:inline>[\s\S]*?<\/style>/;
 

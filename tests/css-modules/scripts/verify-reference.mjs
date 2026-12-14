@@ -7,15 +7,19 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { checkProject } from "./check.mjs";
-import { readResolvedContract } from "./contract.mjs";
-import { isEntryPoint } from "./lib.mjs";
-import { applySetupPlan, planSetup } from "./setup.mjs";
+import { auditProject } from "../../../skills/frontend/css-modules-setup/scripts/audit.mjs";
+import { checkProject } from "../../../skills/frontend/css-modules-setup/scripts/check.mjs";
+import { readResolvedContract } from "../../../skills/frontend/css-modules-setup/scripts/contract.mjs";
+import { isEntryPoint } from "../../../skills/frontend/css-modules-setup/scripts/lib.mjs";
+import {
+  applySetupPlan,
+  planSetup,
+} from "../../../skills/frontend/css-modules-setup/scripts/setup.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const SKILL_ROOT = path.dirname(SCRIPT_ROOT);
-const REPOSITORY_ROOT = path.resolve(SKILL_ROOT, "../../..");
-const FIXTURE_ROOT = path.join(SKILL_ROOT, "fixtures", "vite-react");
+const TEST_ROOT = path.dirname(SCRIPT_ROOT);
+const REPOSITORY_ROOT = path.resolve(TEST_ROOT, "../..");
+const FIXTURE_ROOT = path.join(TEST_ROOT, "fixtures", "vite-react");
 
 async function writeProjectFile(root, relativePath, content) {
   const target = path.join(root, relativePath);
@@ -316,7 +320,7 @@ async function runGeneratedScenario(custom, { migrate = false } = {}) {
           inputsPath,
         });
     const auditBefore = await snapshotDirectory(temporaryRoot);
-    const audit = await (await import("./audit.mjs")).auditProject({ root: temporaryRoot });
+    const audit = await auditProject({ root: temporaryRoot });
     const auditAfter = await snapshotDirectory(temporaryRoot);
     if (JSON.stringify(auditBefore) !== JSON.stringify(auditAfter))
       throw new Error("Audit modified generated target");
@@ -630,7 +634,7 @@ export const generatedClassName = cx("empty-shared-api");
         `Restored frozen public class contract failed: ${JSON.stringify(restoredChecks)}`,
       );
     const beforeAudit = await snapshotDirectory(temporaryRoot);
-    const audit = await (await import("./audit.mjs")).auditProject({ root: temporaryRoot });
+    const audit = await auditProject({ root: temporaryRoot });
     const afterAudit = await snapshotDirectory(temporaryRoot);
     if (JSON.stringify(beforeAudit) !== JSON.stringify(afterAudit))
       throw new Error("Compact audit modified generated target");

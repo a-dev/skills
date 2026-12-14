@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 import { createServer, preview } from "vite";
 
 const BROWSER_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const SKILL_ROOT = path.dirname(BROWSER_ROOT);
-const REPOSITORY_ROOT = path.resolve(SKILL_ROOT, "../../..");
-const FIXTURE_ROOT = path.join(SKILL_ROOT, "fixtures", "vite-react");
+const TEST_ROOT = path.dirname(BROWSER_ROOT);
+const REPOSITORY_ROOT = path.resolve(TEST_ROOT, "../..");
+const FIXTURE_ROOT = path.join(TEST_ROOT, "fixtures", "vite-react");
 const activeTemporaryRoots = new Set();
 
 process.on("exit", () => {

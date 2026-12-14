@@ -5,12 +5,15 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { MODEL_TASK_BLUEPRINTS } from "../../../../evals/fixtures/model-task-blueprints.mjs";
+import { MODEL_TASK_BLUEPRINTS } from "../fixtures/model-task-blueprints.mjs";
 import { readBehavioralCases, validateBehavioralCases } from "./validate-eval-fixtures.mjs";
-import { isEntryPoint, parseCliArgs } from "./lib.mjs";
+import {
+  isEntryPoint,
+  parseCliArgs,
+} from "../../skills/frontend/css-modules-setup/scripts/lib.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
+const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../..");
 
 export async function prepareEvalFixtures({ caseId, output }) {
   const spec = await readBehavioralCases();

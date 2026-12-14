@@ -5,13 +5,19 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { auditProject, exitCodeFor } from "../scripts/audit.mjs";
-import { checkProject } from "../scripts/check.mjs";
-import { compactFromLegacy, resolveContract } from "../scripts/contract.mjs";
-import { planSetup } from "../scripts/setup.mjs";
+import {
+  auditProject,
+  exitCodeFor,
+} from "../../../skills/frontend/css-modules-setup/scripts/audit.mjs";
+import { checkProject } from "../../../skills/frontend/css-modules-setup/scripts/check.mjs";
+import {
+  compactFromLegacy,
+  resolveContract,
+} from "../../../skills/frontend/css-modules-setup/scripts/contract.mjs";
+import { planSetup } from "../../../skills/frontend/css-modules-setup/scripts/setup.mjs";
 
-const SKILL_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const NEXT_FIXTURE = path.join(SKILL_ROOT, "fixtures", "next");
+const TEST_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const NEXT_FIXTURE = path.join(TEST_ROOT, "fixtures", "next");
 const FACTS = { appRoot: ".", packageManager: "npm", packageScripts: {} };
 const GENERATE = 'tcm --pattern \\"app/**/*.module.css\\" --silent';
 

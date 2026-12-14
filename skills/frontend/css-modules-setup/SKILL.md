@@ -196,12 +196,12 @@ Run, in this order:
 1. The recorded aggregate `css:check --run-declarations`, if it is available. It runs generation and typechecking once, and it reports generated outputs separately.
 2. If there is no aggregate, `commands["css:generate"]` and then `commands["css:types"]`. Together they prove that TypeScript accepts access to the generated class keys.
 3. `commands["css:check"]`, if the project records a CSS-specific static check.
-4. `commands["css:verify"]` or the bundled disposable reference fixture, if the project records one.
+4. `commands["css:verify"]` if the project records it.
 5. The read-only audit and the setup dry run, a second time.
 
 Record `css:check` as the bundled `check.mjs --run-declarations` call from `references/mechanical-enforcement.md`. Then one ordered entry point runs declarations, CSS typing, the selected TSX lint engine, Stylelint, and the cross-file contracts. An existing project can record `enforcement.severity` as `warning` first and change it to `error` later. After the aggregate, do not run separate generation or typechecking commands, unless a failure needs a focused reproduction.
 
-Read `references/reference-fixture.md` in two cases: the selected project has no CSS-specific runtime fixture, or you are validating changes to this harness.
+If the project has no CSS-specific runtime fixture, report which behaviors remain unverified. Tests of the adapter alone cannot establish runtime behavior in the target project.
 
 Do not add general application commands to the profile. The agent can run an existing build, preview, component test, or package or type command, if that command applies directly. Use it when you must verify aliases, external composition, or production CSS behavior. Report unrelated failures separately.
 

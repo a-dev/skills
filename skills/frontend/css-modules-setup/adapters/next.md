@@ -1,6 +1,6 @@
 # Next.js adapter
 
-This adapter has a declaration, build, contract, and real-browser fixture at `../fixtures/next`. `../versions.json` records its version and the dependency versions that it was tested against.
+The repository tests this adapter with declaration, build, contract, and browser checks. `../versions.json` records its version and the dependency versions that it was tested against.
 
 The compact authoring preset is `next@1`. It resolves to the Next.js adapter version `1.0.0`, the baseline layers `reset, base, atoms, ui`, and the default helpers `cx` and `cssVars`. These are the same defaults as `vite-react@1`. The browser tests cover the Next.js development server and a production server started with `next start` after `next build`. Both use Turbopack.
 

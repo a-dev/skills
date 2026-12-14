@@ -15,11 +15,15 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkProject } from "../scripts/check.mjs";
-import { applySetupPlan, formatPlan, planSetup } from "../scripts/setup.mjs";
-import { formatResolvedContract } from "../scripts/contract.mjs";
+import { checkProject } from "../../../skills/frontend/css-modules-setup/scripts/check.mjs";
+import {
+  applySetupPlan,
+  formatPlan,
+  planSetup,
+} from "../../../skills/frontend/css-modules-setup/scripts/setup.mjs";
+import { formatResolvedContract } from "../../../skills/frontend/css-modules-setup/scripts/contract.mjs";
 
-const REPOSITORY_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+const REPOSITORY_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 async function write(root, relativePath, contents) {
   const filePath = path.join(root, relativePath);

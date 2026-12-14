@@ -4,7 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { HOSTS, verifyInstallation } from "../scripts/verify-installation.mjs";
+import {
+  HOSTS,
+  verifyInstallation,
+} from "../../../skills/frontend/css-modules-setup/scripts/verify-installation.mjs";
 
 const SKILLS = ["css-modules-setup", "css-modules"];
 

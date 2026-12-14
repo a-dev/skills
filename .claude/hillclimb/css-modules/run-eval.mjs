@@ -154,6 +154,7 @@ const REPO = process.cwd();
 const FLOW_HERE = dirname(fileURLToPath(import.meta.url));
 // EVAL_SKILL_SRC selects the skill copy under test (e.g. the pre-change snapshot for baseline).
 const SKILL_SRC = resolve(REPO, process.env.EVAL_SKILL_SRC || 'skills/frontend/css-modules');
+const EVAL_SCRIPTS = join(REPO, 'evals/scripts');
 const SETUP_SCRIPTS = join(REPO, 'skills/frontend/css-modules-setup/scripts');
 const BIN = join(REPO, 'node_modules/.bin');
 const JUDGE_MODEL = 'claude-sonnet-5-5';
@@ -170,8 +171,8 @@ const AGENT_SETTINGS = JSON.stringify({
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.claude', '.git']);
 const IGNORED_FILE = /\.module\.css\.d\.ts$|\.tsbuildinfo$/;
 
-const { prepareEvalFixtures } = await import(pathToFileURL(join(SETUP_SCRIPTS, 'prepare-eval-fixtures.mjs')).href);
-const { runDeclaredCheck } = await import(pathToFileURL(join(SETUP_SCRIPTS, 'run-eval-fixtures.mjs')).href);
+const { prepareEvalFixtures } = await import(pathToFileURL(join(EVAL_SCRIPTS, 'prepare-eval-fixtures.mjs')).href);
+const { runDeclaredCheck } = await import(pathToFileURL(join(EVAL_SCRIPTS, 'run-eval-fixtures.mjs')).href);
 const { checkProject } = await import(pathToFileURL(join(SETUP_SCRIPTS, 'check.mjs')).href);
 
 let SPEC = null;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { evaluateResponses, runEvaluation } from "../scripts/evaluate.mjs";
+import { evaluateResponses, runEvaluation } from "../../../evals/scripts/evaluate.mjs";
 
 test("trigger and pressure evaluations pass by category", async () => {
   const result = await runEvaluation();
@@ -22,10 +22,7 @@ test("trigger and pressure evaluations pass by category", async () => {
 });
 
 test("scorer fixture records its adoption and authorization context without treating it as evidence", async () => {
-  const cases = await readFile(
-    new URL("../../../../evals/css-modules.json", import.meta.url),
-    "utf8",
-  );
+  const cases = await readFile(new URL("../../../evals/css-modules.json", import.meta.url), "utf8");
   const parsed = JSON.parse(cases);
   assert.equal(parsed.lane, "scorer-fixture");
   assert.ok(parsed.cases.every((entry) => entry.adoptionContext));

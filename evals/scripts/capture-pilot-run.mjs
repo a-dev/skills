@@ -8,10 +8,13 @@ import { fileURLToPath } from "node:url";
 
 import { runDeclaredCheck } from "./run-eval-fixtures.mjs";
 import { readBehavioralCases } from "./validate-eval-fixtures.mjs";
-import { isEntryPoint, parseCliArgs } from "./lib.mjs";
+import {
+  isEntryPoint,
+  parseCliArgs,
+} from "../../skills/frontend/css-modules-setup/scripts/lib.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
+const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../..");
 const SKILL_PATH = "skills/frontend/css-modules/SKILL.md";
 const REPORT_STATUSES = new Set(["passed", "failed", "incomplete"]);
 

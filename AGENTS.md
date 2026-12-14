@@ -11,4 +11,4 @@ The Nuxt fixture has its own `package.json` and lockfile for the same reason. In
 
 The Next.js fixture has its own `package.json` and lockfile, so that Next.js and `typed-css-modules` stay out of the root dependencies. It runs on TypeScript 7. Install it with `npm run css:next:install` before `css:browser`.
 
-The canonical project-profile schema, version contract, stack/host adapters, templates, audit/setup/source-check scripts, evaluations, and fixtures live under `skills/frontend/css-modules-setup/`. Keep executable claims in the Markdown synchronized with those artifacts.
+The canonical project-profile schema, version contract, stack/host adapters, templates, and audit/setup/source-check scripts live under `skills/frontend/css-modules-setup/`. Keep maintainer tooling outside the installable skills. Evaluations live under `evals/` and tests, build fixtures, and browser checks live under `tests/css-modules/`. Keep executable claims in the Markdown synchronized with those artifacts.

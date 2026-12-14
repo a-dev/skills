@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -11,23 +11,24 @@ import {
   OXLINT_HARNESS_FILES,
   OXLINT_SCRIPT_FILES,
   SCRIPT_ROOT_FILES,
-} from "../scripts/setup.mjs";
+} from "../../../skills/frontend/css-modules-setup/scripts/setup.mjs";
 
-const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SHIPPED_ENTRIES = ["SKILL.md", "versions.json", "scripts", "harness", "assets"];
+const SKILL_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../skills/frontend/css-modules-setup",
+);
 
 async function installSkillCopy(workspace) {
-  const skillDir = path.join(workspace, "skills", "css-modules-setup");
-  await mkdir(skillDir, { recursive: true });
-  for (const entry of SHIPPED_ENTRIES) {
-    await cp(path.join(SKILL_ROOT, entry), path.join(skillDir, entry), { recursive: true });
+  const skills = path.join(workspace, ".agents", "skills");
+  for (const name of ["css-modules", "css-modules-setup"]) {
+    await cp(path.join(SKILL_ROOT, "..", name), path.join(skills, name), { recursive: true });
   }
-  return skillDir;
+  return path.join(skills, "css-modules-setup");
 }
 
 async function copyFixtureWithoutDependencies(workspace) {
   const project = path.join(workspace, "fixture");
-  await cp(path.join(SKILL_ROOT, "fixtures", "vite-react"), project, {
+  await cp(new URL("../fixtures/vite-react/", import.meta.url), project, {
     recursive: true,
     filter: (source) => !source.split(path.sep).includes("node_modules"),
   });
@@ -38,8 +39,17 @@ function runScript(skillDir, script, args) {
   return spawnSync(process.execPath, [path.join(skillDir, "scripts", script), ...args], {
     cwd: path.dirname(skillDir),
     encoding: "utf8",
+    env: { ...process.env, HOME: path.resolve(skillDir, "../../..") },
   });
 }
+
+test("setup ships only its entry points and project runtime scripts", async () => {
+  const scripts = await readdir(path.join(SKILL_ROOT, "scripts"));
+  assert.deepEqual(
+    scripts.sort(),
+    [...SCRIPT_ROOT_FILES, ...OXLINT_SCRIPT_FILES, "setup.mjs", "verify-installation.mjs"].sort(),
+  );
+});
 
 test("read-only and planning commands run from an installed copy with no node_modules", async (t) => {
   const workspace = await mkdtemp(path.join(os.tmpdir(), "css-modules-installed-"));
@@ -60,6 +70,10 @@ test("read-only and planning commands run from an installed copy with no node_mo
   );
 
   const invocations = [
+    [
+      "verify-installation.mjs",
+      ["--host", "codex", "--project-root", workspace, "--scan", workspace, "--format", "json"],
+    ],
     ["audit.mjs", ["--root", project, "--format", "json"]],
     ["contract.mjs", ["--root", project, "--format", "json"]],
     ["setup.mjs", ["show-config", "--root", project, "--format", "json"]],

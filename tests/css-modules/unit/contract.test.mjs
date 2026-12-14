@@ -10,8 +10,8 @@ import {
   compactFromLegacy,
   readResolvedContract,
   resolveContract,
-} from "../scripts/contract.mjs";
-import { readProfile } from "../scripts/lib.mjs";
+} from "../../../skills/frontend/css-modules-setup/scripts/contract.mjs";
+import { readProfile } from "../../../skills/frontend/css-modules-setup/scripts/lib.mjs";
 
 const legacy = {
   methodologyVersion: "1.0.0",

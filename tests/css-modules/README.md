@@ -1,15 +1,13 @@
 # Disposable Vite + React reference fixture
 
-For the Astro fixture in `fixtures/astro/`, read `adapters/astro.md`. For the Vite + Vue fixture in `fixtures/vite-vue/`, read `adapters/vite-vue.md`. For the Nuxt fixture in `fixtures/nuxt/`, read `adapters/nuxt.md`. For the Next.js fixture in `fixtures/next/`, read `adapters/next.md`.
+Run these checks from the repository root after changing templates, audits, adapters, or runtime behavior. The stack fixtures live in `tests/css-modules/fixtures/`. See the [stack adapters](../../skills/frontend/css-modules-setup/adapters/) for their scope.
 
-Read this reference in two cases: `verify` cannot use an existing CSS fixture in the project, or you change the setup templates, the audit, the adapter, or the runtime claims in this skill.
-
-The bundled fixture is in `fixtures/vite-react/`. Verification copies it to a temporary directory before Vite generates declarations. Thus the canonical fixture and the target project do not change.
+The Vite + React fixture is in `fixtures/vite-react/`. Verification copies it to a temporary directory before Vite generates declarations. Thus the canonical fixture and the target project do not change.
 
 Run the deterministic build and type contract:
 
 ```sh
-node <css-modules-setup-skill>/scripts/verify-reference.mjs
+npm run css:fixture
 ```
 
 It must:
@@ -30,7 +28,7 @@ The generated-project tests also follow the actual setup path for two custom cas
 
 These tests record static-audit uncertainty separately from the stronger evidence of generated declarations, typechecking, and builds. They do not copy the maintained fixture into a target.
 
-Run the browser assertions from the skills repository:
+Install the Astro, Vue, Nuxt, and Next.js fixture dependencies as described in the [repository README](../../README.md) before running the browser assertions.
 
 ```sh
 npm run css:browser

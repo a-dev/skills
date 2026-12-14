@@ -7,7 +7,10 @@ import { promisify } from "node:util";
 import test from "node:test";
 
 const execFileAsync = promisify(execFile);
-const runner = new URL("../scripts/check-oxlint.mjs", import.meta.url);
+const runner = new URL(
+  "../../../skills/frontend/css-modules-setup/scripts/check-oxlint.mjs",
+  import.meta.url,
+);
 
 async function write(root, relativePath, contents) {
   const filePath = path.join(root, relativePath);
@@ -281,7 +284,10 @@ registerHooks({
 `)}`;
 
 async function runAggregate(root) {
-  const checker = new URL("../scripts/check.mjs", import.meta.url).pathname;
+  const checker = new URL(
+    "../../../skills/frontend/css-modules-setup/scripts/check.mjs",
+    import.meta.url,
+  ).pathname;
   try {
     const result = await execFileAsync(process.execPath, [
       "--import",

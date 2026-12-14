@@ -4,7 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { auditProject, formatHuman, validateProfile } from "../scripts/audit.mjs";
+import {
+  auditProject,
+  formatHuman,
+  validateProfile,
+} from "../../../skills/frontend/css-modules-setup/scripts/audit.mjs";
 
 async function write(root, relativePath, contents) {
   const filePath = path.join(root, relativePath);
@@ -537,7 +541,13 @@ test("reports palette-token use inside a component module", async () => {
 
 test("the bundled example satisfies the executable profile validator", async () => {
   const example = JSON.parse(
-    await readFile(new URL("../assets/css-modules.example.json", import.meta.url), "utf8"),
+    await readFile(
+      new URL(
+        "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
 
   assert.deepEqual(validateProfile(example), []);
@@ -545,7 +555,13 @@ test("the bundled example satisfies the executable profile validator", async () 
 
 test("canonical schema validation reports nested field paths for malformed collections", async () => {
   const example = JSON.parse(
-    await readFile(new URL("../assets/css-modules.example.json", import.meta.url), "utf8"),
+    await readFile(
+      new URL(
+        "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
 
   const modulesObject = structuredClone(example);
@@ -573,7 +589,13 @@ test("canonical schema validation reports nested field paths for malformed colle
 
 test("schema additionalProperties validates every custom theme mapping key", async () => {
   const example = JSON.parse(
-    await readFile(new URL("../assets/css-modules.example.json", import.meta.url), "utf8"),
+    await readFile(
+      new URL(
+        "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
 
   const invalidValue = structuredClone(example);
@@ -606,7 +628,13 @@ test("schema minProperties is enforced generically", () => {
 
 test("accepts a profiled fallback that shares a layer with scoped ownership", async () => {
   const example = JSON.parse(
-    await readFile(new URL("../assets/css-modules.example.json", import.meta.url), "utf8"),
+    await readFile(
+      new URL(
+        "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
   const scopedLayer = example.layers.ownership.at(-1).layer;
   example.layers.localModules = { strategy: "profiled", layer: scopedLayer };
@@ -616,7 +644,13 @@ test("accepts a profiled fallback that shares a layer with scoped ownership", as
 
 test("rejects a profiled fallback absent from the layer order", async () => {
   const example = JSON.parse(
-    await readFile(new URL("../assets/css-modules.example.json", import.meta.url), "utf8"),
+    await readFile(
+      new URL(
+        "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
   example.layers.localModules = { strategy: "profiled", layer: "layer-not-in-order" };
 
@@ -625,7 +659,13 @@ test("rejects a profiled fallback absent from the layer order", async () => {
 
 test("rejects a rule exception without the required scope, reason, or rule id", async () => {
   const example = JSON.parse(
-    await readFile(new URL("../assets/css-modules.example.json", import.meta.url), "utf8"),
+    await readFile(
+      new URL(
+        "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
   example.exceptions = [{ kind: "rule", rule: "css-modules/no-important" }];
 
@@ -636,7 +676,13 @@ test("rejects a rule exception without the required scope, reason, or rule id", 
 
 test("rejects generic application commands in the CSS profile", async () => {
   const example = JSON.parse(
-    await readFile(new URL("../assets/css-modules.example.json", import.meta.url), "utf8"),
+    await readFile(
+      new URL(
+        "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
   example.commands.test = "npm test";
 
@@ -645,15 +691,24 @@ test("rejects generic application commands in the CSS profile", async () => {
 
 test("template choices remain profile-driven", async () => {
   const globalTemplate = await readFile(
-    new URL("../assets/templates/global.css.template", import.meta.url),
+    new URL(
+      "../../../skills/frontend/css-modules-setup/assets/templates/global.css.template",
+      import.meta.url,
+    ),
     "utf8",
   );
   const paletteTemplate = await readFile(
-    new URL("../assets/templates/palette.css.template", import.meta.url),
+    new URL(
+      "../../../skills/frontend/css-modules-setup/assets/templates/palette.css.template",
+      import.meta.url,
+    ),
     "utf8",
   );
   const colorsTemplate = await readFile(
-    new URL("../assets/templates/colors.css.template", import.meta.url),
+    new URL(
+      "../../../skills/frontend/css-modules-setup/assets/templates/colors.css.template",
+      import.meta.url,
+    ),
     "utf8",
   );
 
@@ -666,8 +721,14 @@ test("template choices remain profile-driven", async () => {
 });
 
 test("every bundled template placeholder has a renderer in the setup planner", async () => {
-  const templateRoot = new URL("../assets/templates/", import.meta.url);
-  const planner = await readFile(new URL("../scripts/setup.mjs", import.meta.url), "utf8");
+  const templateRoot = new URL(
+    "../../../skills/frontend/css-modules-setup/assets/templates/",
+    import.meta.url,
+  );
+  const planner = await readFile(
+    new URL("../../../skills/frontend/css-modules-setup/scripts/setup.mjs", import.meta.url),
+    "utf8",
+  );
   const templates = (await readdir(templateRoot)).sort();
 
   assert.ok(templates.length > 0);

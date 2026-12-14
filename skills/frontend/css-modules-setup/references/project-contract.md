@@ -104,7 +104,7 @@ When it is true, `COLOR_SCHEME_BLOCK` must use the selected base layer, `colorTo
 
 A light-only mode produces a light base scheme. Existing custom mode labels need `colorTokens.modeMapping` with one of `light`, `dark`, or `light dark`. Setup never writes a custom label as an arbitrary `color-scheme` value. Semantic tokens must map palette values to roles. Component modules use the roles, never the palette.
 
-The reference component is not a template. It is in `fixtures/vite-react/` as evidence for the adapter. `references/reference-fixture.md` tells why you must never copy it into a target application.
+Use the project’s own components for verification. Do not copy adapter test components into an application.
 
 Do not create optional modules only to make the reference map look complete. Create only the selected modules and exports.
 

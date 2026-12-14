@@ -4,10 +4,10 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { isEntryPoint, readJson } from "./lib.mjs";
+import { isEntryPoint, readJson } from "../../skills/frontend/css-modules-setup/scripts/lib.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
+const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../..");
 
 export function evaluateResponses(cases, responses) {
   const responseById = new Map(responses.map((response) => [response.id, response]));

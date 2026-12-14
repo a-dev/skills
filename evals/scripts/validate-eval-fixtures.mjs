@@ -4,12 +4,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { MODEL_TASK_BLUEPRINTS } from "../../../../evals/fixtures/model-task-blueprints.mjs";
+import { MODEL_TASK_BLUEPRINTS } from "../fixtures/model-task-blueprints.mjs";
 
-import { isEntryPoint } from "./lib.mjs";
+import { isEntryPoint } from "../../skills/frontend/css-modules-setup/scripts/lib.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
+const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../..");
 const CASES_PATH = path.join(REPOSITORY_ROOT, "evals/cases/css-modules.behavioral.json");
 const RUNNABLE_CHECKS = new Set([
   "css:generate",

@@ -1,6 +1,6 @@
 # Nuxt adapter
 
-This adapter has a declaration, build, contract, and real-browser fixture at `../fixtures/nuxt`. `../versions.json` records its version and the dependency versions that it was tested against.
+The repository tests this adapter with declaration, build, contract, and browser checks. `../versions.json` records its version and the dependency versions that it was tested against.
 
 The compact authoring preset is `nuxt@1`. It resolves to the Nuxt adapter version `1.0.0`, the baseline layers `reset, base, atoms, ui`, and the default helpers `cx` and `cssVars`. These are the same defaults as `vite-react@1`. The browser tests cover server-side rendering in the Nuxt development server and in a production server built with `nuxt build`.
 

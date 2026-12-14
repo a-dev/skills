@@ -6,7 +6,10 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { checkProject, exitCodeForCheck } from "../scripts/check.mjs";
+import {
+  checkProject,
+  exitCodeForCheck,
+} from "../../../skills/frontend/css-modules-setup/scripts/check.mjs";
 
 async function write(root, relativePath, contents) {
   const filePath = path.join(root, relativePath);

@@ -7,8 +7,8 @@ import { expect, test } from "@playwright/test";
 
 import { requireFixtureModules } from "./fixture-modules.mjs";
 
-const SKILL_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const FIXTURE_ROOT = path.join(SKILL_ROOT, "fixtures", "next");
+const TEST_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const FIXTURE_ROOT = path.join(TEST_ROOT, "fixtures", "next");
 const FIXTURE_MODULES = path.join(FIXTURE_ROOT, "node_modules");
 const BIN = (name) => path.join(FIXTURE_MODULES, ".bin", name);
 const ENV = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };

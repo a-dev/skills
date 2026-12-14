@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { validateInput } from "../scripts/contract.mjs";
+import { validateInput } from "../../../skills/frontend/css-modules-setup/scripts/contract.mjs";
 
 async function json(relativeUrl) {
   return JSON.parse(await readFile(new URL(relativeUrl, import.meta.url), "utf8"));
@@ -22,12 +22,14 @@ function atLeast(actual, minimum) {
 }
 
 test("package, methodology, schema, adapter, and minimum versions share one contract", async () => {
-  const versions = await json("../versions.json");
-  const profile = await json("../assets/css-modules.example.json");
-  const packageJson = await json("../../../../package.json");
-  const scorer = await json("../../../../evals/css-modules.json");
-  const behavioral = await json("../../../../evals/cases/css-modules.behavioral.json");
-  const runRecord = await json("../../../../evals/schemas/css-modules-run-record.schema.json");
+  const versions = await json("../../../skills/frontend/css-modules-setup/versions.json");
+  const profile = await json(
+    "../../../skills/frontend/css-modules-setup/assets/css-modules.example.json",
+  );
+  const packageJson = await json("../../../package.json");
+  const scorer = await json("../../../evals/css-modules.json");
+  const behavioral = await json("../../../evals/cases/css-modules.behavioral.json");
+  const runRecord = await json("../../../evals/schemas/css-modules-run-record.schema.json");
 
   assert.equal(versions.skillPackageVersion, packageJson.version);
   assert.equal(versions.methodologyVersion, profile.methodologyVersion);
@@ -58,15 +60,21 @@ test("package, methodology, schema, adapter, and minimum versions share one cont
 });
 
 test("the compact example validates against its pinned schema and preset", async () => {
-  const compact = await json("../assets/css-modules.compact.example.json");
+  const compact = await json(
+    "../../../skills/frontend/css-modules-setup/assets/css-modules.compact.example.json",
+  );
   assert.deepEqual(validateInput(compact), []);
-  const presets = await json("../assets/css-modules.presets.json");
+  const presets = await json(
+    "../../../skills/frontend/css-modules-setup/assets/css-modules.presets.json",
+  );
   assert.ok(presets[compact.preset]);
   assert.equal(compact.version, 1);
 });
 
 test("the published schema requires every conditional field the validator enforces", async () => {
-  const schema = await json("../assets/css-modules.schema.json");
+  const schema = await json(
+    "../../../skills/frontend/css-modules-setup/assets/css-modules.schema.json",
+  );
   const conditionals = schema.allOf ?? [];
 
   // validateProfile rejects enforcement without publicClasses. The schema ships
@@ -95,8 +103,10 @@ for (const [adapter, label] of [
   ["next", "Next.js"],
 ]) {
   test(`the ${label} adapter's minimums match the ${label} fixture's pinned dependencies`, async () => {
-    const versions = await json("../versions.json");
-    const presets = await json("../assets/css-modules.presets.json");
+    const versions = await json("../../../skills/frontend/css-modules-setup/versions.json");
+    const presets = await json(
+      "../../../skills/frontend/css-modules-setup/assets/css-modules.presets.json",
+    );
     const fixture = await json(`../fixtures/${adapter}/package.json`);
     const profile = await json(`../fixtures/${adapter}/.agents/css-modules.json`);
 

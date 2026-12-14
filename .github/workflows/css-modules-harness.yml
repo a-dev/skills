@@ -35,10 +35,10 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            skills/frontend/css-modules-setup/fixtures/astro/package-lock.json
-            skills/frontend/css-modules-setup/fixtures/vite-vue/package-lock.json
-            skills/frontend/css-modules-setup/fixtures/nuxt/package-lock.json
-            skills/frontend/css-modules-setup/fixtures/next/package-lock.json
+            tests/css-modules/fixtures/astro/package-lock.json
+            tests/css-modules/fixtures/vite-vue/package-lock.json
+            tests/css-modules/fixtures/nuxt/package-lock.json
+            tests/css-modules/fixtures/next/package-lock.json
       - run: npm ci
       - name: Install Astro, Vite + Vue, Nuxt, and Next.js fixture dependencies
         run: npm run css:astro:install && npm run css:vue:install && npm run css:nuxt:install && npm run css:next:install

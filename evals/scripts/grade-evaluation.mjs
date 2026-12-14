@@ -5,11 +5,11 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { isEntryPoint, matchesGlob } from "./lib.mjs";
+import { isEntryPoint, matchesGlob } from "../../skills/frontend/css-modules-setup/scripts/lib.mjs";
 import { readBehavioralCases } from "./validate-eval-fixtures.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
+const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../..");
 const CONTROL_PATH = path.join(REPOSITORY_ROOT, "evals/cases/removed-instruction-control.json");
 
 const REQUIRED_RECORD_FIELDS = [

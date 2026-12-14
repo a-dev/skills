@@ -46,6 +46,8 @@ The schemas define the profile structure for editor validation and autocomplete.
 
 ## Frontend CSS Modules harness
 
+Only the two skill directories under `skills/frontend/` are needed for installation. The [tests and build fixtures](tests/css-modules/README.md) and [evaluations](evals/css-modules.md) run from a repository checkout.
+
 The methodology is portable. Each stack adapter connects it to one framework and has its own declaration, build, contract, and browser fixtures. The browser tests run each fixture in the development server and in a production build.
 
 | Adapter                                                                  | Preset         | Scope                                                      | Declarations                           |
@@ -155,6 +157,8 @@ npm run css:verify
 
 For faster, narrower runs, use `css:check`, `css:oxlint`, `css:audit-fixture`, `css:eval:fixtures`, `css:evaluate`, `css:eval:grader`, `css:eval:run`, `css:fixture`, or `css:browser`.
 
+Before running `css:browser` separately, run `npm run css:astro:install`, `npm run css:vue:install`, `npm run css:nuxt:install`, and `npm run css:next:install`. The full `css:verify` command includes these steps.
+
 The fixtures cover:
 
 - npm, pnpm, Yarn, and Bun
@@ -166,14 +170,14 @@ The fixtures cover:
 - declarations, TypeScript, alias composition, and semantic colors
 - DOM state, accessibility behavior, and the cascade as Chromium computes it
 
-The evaluation scenarios are in `evals/`. `evals/css-modules.json` and `skills/frontend/css-modules-setup/scripts/evaluate.mjs` are deterministic scorer tests over checked-in sample responses. Their pass count does not measure if models follow the skills.
+The evaluation scenarios are in `evals/`. `evals/css-modules.json` and `evals/scripts/evaluate.mjs` are deterministic scorer tests over checked-in sample responses. Their pass count does not measure if models follow the skills.
 
 The behavioral evaluation files are in these locations:
 
 - behavioral cases: `evals/cases`
 - immutable task blueprints and fixture preparation: `evals/fixtures`
 - the run-record schema and template: `evals/schemas` and `evals/templates`
-- grading from artifacts: `skills/frontend/css-modules-setup/scripts/grade-evaluation.mjs`
+- grading from artifacts: `evals/scripts/grade-evaluation.mjs`
 
 Live comparison evidence is a separate workflow (Task 31) that needs explicit permission. It is still pending. CI never calls models.
 

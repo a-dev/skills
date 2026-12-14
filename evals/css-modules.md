@@ -21,7 +21,7 @@ Prepared workspaces and run outputs belong under ignored `tmp/`. Canonical case 
 Grade an externally captured record after copying it to an ignored path:
 
 ```sh
-node skills/frontend/css-modules-setup/scripts/grade-evaluation.mjs \
+node evals/scripts/grade-evaluation.mjs \
   --record tmp/css-eval-run.json \
   --case variant
 ```

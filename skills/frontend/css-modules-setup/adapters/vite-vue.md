@@ -1,6 +1,6 @@
 # Vite + Vue adapter
 
-This adapter has a declaration, build, contract, and real-browser fixture at `../fixtures/vite-vue`. `../versions.json` records its version and the dependency versions that it was tested against.
+The repository tests this adapter with declaration, build, contract, and browser checks. `../versions.json` records its version and the dependency versions that it was tested against.
 
 The compact authoring preset is `vite-vue@1`. It resolves to the Vite + Vue adapter version `1.0.0`, the baseline layers `reset, base, atoms, ui`, and the default helpers `cx` and `cssVars`. These are the same defaults as `vite-react@1`. The browser tests cover the Vite development server and a production preview built from the same configuration.
 

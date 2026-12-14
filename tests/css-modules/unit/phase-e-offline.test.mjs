@@ -4,19 +4,19 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { evaluateResponses } from "../scripts/evaluate.mjs";
+import { evaluateResponses } from "../../../evals/scripts/evaluate.mjs";
 import {
   gradeRunRecord,
   runOfflineGraderControls,
   validateRunRecord,
-} from "../scripts/grade-evaluation.mjs";
-import { prepareEvalFixtures } from "../scripts/prepare-eval-fixtures.mjs";
-import { runEvaluationFixtures } from "../scripts/run-eval-fixtures.mjs";
+} from "../../../evals/scripts/grade-evaluation.mjs";
+import { prepareEvalFixtures } from "../../../evals/scripts/prepare-eval-fixtures.mjs";
+import { runEvaluationFixtures } from "../../../evals/scripts/run-eval-fixtures.mjs";
 import {
   readBehavioralCases,
   validateBehavioralCases,
-} from "../scripts/validate-eval-fixtures.mjs";
-import { MODEL_TASK_BLUEPRINTS } from "../../../../evals/fixtures/model-task-blueprints.mjs";
+} from "../../../evals/scripts/validate-eval-fixtures.mjs";
+import { MODEL_TASK_BLUEPRINTS } from "../../../evals/fixtures/model-task-blueprints.mjs";
 
 test("all behavioral cases have immutable blueprints and complete task metadata", async () => {
   const spec = await readBehavioralCases();
@@ -47,7 +47,7 @@ test("all behavioral cases have immutable blueprints and complete task metadata"
   );
   const template = JSON.parse(
     await readFile(
-      new URL("../../../../evals/templates/css-modules-run-record.json", import.meta.url),
+      new URL("../../../evals/templates/css-modules-run-record.json", import.meta.url),
       "utf8",
     ),
   );

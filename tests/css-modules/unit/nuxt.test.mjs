@@ -5,12 +5,18 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { auditProject, exitCodeFor } from "../scripts/audit.mjs";
-import { compactFromLegacy, resolveContract } from "../scripts/contract.mjs";
-import { planSetup } from "../scripts/setup.mjs";
+import {
+  auditProject,
+  exitCodeFor,
+} from "../../../skills/frontend/css-modules-setup/scripts/audit.mjs";
+import {
+  compactFromLegacy,
+  resolveContract,
+} from "../../../skills/frontend/css-modules-setup/scripts/contract.mjs";
+import { planSetup } from "../../../skills/frontend/css-modules-setup/scripts/setup.mjs";
 
-const SKILL_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const NUXT_FIXTURE = path.join(SKILL_ROOT, "fixtures", "nuxt");
+const TEST_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const NUXT_FIXTURE = path.join(TEST_ROOT, "fixtures", "nuxt");
 const FACTS = { appRoot: ".", packageManager: "npm", packageScripts: {} };
 const GLOBAL_ENTRY = '"~/assets/styles/global.css"';
 

@@ -5,12 +5,18 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { auditProject, exitCodeFor } from "../scripts/audit.mjs";
-import { compactFromLegacy, resolveContract } from "../scripts/contract.mjs";
+import {
+  auditProject,
+  exitCodeFor,
+} from "../../../skills/frontend/css-modules-setup/scripts/audit.mjs";
+import {
+  compactFromLegacy,
+  resolveContract,
+} from "../../../skills/frontend/css-modules-setup/scripts/contract.mjs";
 
-const SKILL_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const ASTRO_FIXTURE = path.join(SKILL_ROOT, "fixtures", "astro");
-const VITE_FIXTURE = path.join(SKILL_ROOT, "fixtures", "vite-react");
+const TEST_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const ASTRO_FIXTURE = path.join(TEST_ROOT, "fixtures", "astro");
+const VITE_FIXTURE = path.join(TEST_ROOT, "fixtures", "vite-react");
 
 async function withFixture(source, run) {
   const root = await mkdtemp(path.join(os.tmpdir(), "css-modules-astro-audit-"));

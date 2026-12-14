@@ -10,16 +10,22 @@ import { fileURLToPath } from "node:url";
 
 import { createServer, preview } from "vite";
 
-import { MODEL_TASK_BLUEPRINTS } from "../../../../evals/fixtures/model-task-blueprints.mjs";
-import { auditProject } from "./audit.mjs";
-import { checkProject, exitCodeForCheck } from "./check.mjs";
-import { planSetup } from "./setup.mjs";
+import { MODEL_TASK_BLUEPRINTS } from "../fixtures/model-task-blueprints.mjs";
+import { auditProject } from "../../skills/frontend/css-modules-setup/scripts/audit.mjs";
+import {
+  checkProject,
+  exitCodeForCheck,
+} from "../../skills/frontend/css-modules-setup/scripts/check.mjs";
+import { planSetup } from "../../skills/frontend/css-modules-setup/scripts/setup.mjs";
 import { prepareEvalFixtures } from "./prepare-eval-fixtures.mjs";
 import { readBehavioralCases, validateBehavioralCases } from "./validate-eval-fixtures.mjs";
-import { isEntryPoint, parseCliArgs } from "./lib.mjs";
+import {
+  isEntryPoint,
+  parseCliArgs,
+} from "../../skills/frontend/css-modules-setup/scripts/lib.mjs";
 
 const SCRIPT_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../../../..");
+const REPOSITORY_ROOT = path.resolve(SCRIPT_ROOT, "../..");
 const BIN_ROOT = path.join(REPOSITORY_ROOT, "node_modules/.bin");
 
 export async function runEvaluationFixtures({ caseId = "all", browser = false } = {}) {
