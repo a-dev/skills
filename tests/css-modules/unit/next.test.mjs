@@ -26,7 +26,7 @@ async function withFixture(run) {
   try {
     await cp(NEXT_FIXTURE, root, {
       recursive: true,
-      filter: (file) => !/[/\\](node_modules|\.next)$/.test(file),
+      filter: (file) => !/[/\\](node_modules|\.next|\.runs)$/.test(file),
     });
     await run(root);
   } finally {

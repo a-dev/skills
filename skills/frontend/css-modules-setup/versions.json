@@ -1,5 +1,5 @@
 {
-  "skillPackageVersion": "0.1.2",
+  "skillPackageVersion": "0.1.3",
   "methodologyVersion": "1.0.0",
   "profileSchemaVersion": 1,
   "compactSchemaVersion": 1,
@@ -10,8 +10,8 @@
     "runRecordVersion": 1
   },
   "enforcement": {
-    "oxlint": "1.94.0",
-    "oxc-parser": "0.159.0"
+    "oxlint": "1.98.0",
+    "oxc-parser": "0.163.0"
   },
   "adapters": {
     "vite-react": {
